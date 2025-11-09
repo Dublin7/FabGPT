@@ -1,0 +1,276 @@
+import { useState, useRef, useEffect } from "react";
+import { Plus, Moon, Sun } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import ChatMessage from "@/components/ChatMessage";
+import ChatInput from "@/components/ChatInput";
+import TypingIndicator from "@/components/TypingIndicator";
+import EmptyState from "@/components/EmptyState";
+import ScrollToBottom from "@/components/ScrollToBottom";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { Conversation, Message } from "@shared/schema";
+
+export default function EnhancedChatPage() {
+  const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isTyping, setIsTyping] = useState(false);
+  const [showScrollButton, setShowScrollButton] = useState(false);
+  const [provider, setProvider] = useState<"openai" | "gemini">("openai");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+
+  const { data: conversations = [] } = useQuery<Conversation[]>({
+    queryKey: ["/api/conversations"],
+  });
+
+  useEffect(() => {
+    const isDark = document.documentElement.classList.contains("dark");
+    setTheme(isDark ? "dark" : "light");
+  }, []);
+
+  useEffect(() => {
+    if (currentConversationId) {
+      loadMessages(currentConversationId);
+    }
+  }, [currentConversationId]);
+
+  const loadMessages = async (conversationId: string) => {
+    try {
+      const response = await fetch(`/api/conversations/${conversationId}/messages`);
+      const msgs = await response.json();
+      setMessages(msgs);
+    } catch (error) {
+      console.error("Failed to load messages:", error);
+    }
+  };
+
+  const scrollToBottom = (smooth = true) => {
+    messagesEndRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "auto" });
+  };
+
+  useEffect(() => {
+    if (messages.length > 0 || isTyping) {
+      scrollToBottom();
+    }
+  }, [messages, isTyping]);
+
+  const handleScroll = () => {
+    if (!scrollContainerRef.current) return;
+
+    const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
+    const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
+    setShowScrollButton(!isNearBottom && messages.length > 0);
+  };
+
+  const createConversationMutation = useMutation({
+    mutationFn: async (): Promise<Conversation> => {
+      const response = await apiRequest("/api/conversations", "POST", {
+        title: "New Chat",
+        mode: "chat",
+      });
+      return response as Conversation;
+    },
+    onSuccess: (conversation: Conversation) => {
+      setCurrentConversationId(conversation.id);
+      setMessages([]);
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+    },
+  });
+
+  const handleSendMessage = async (content: string) => {
+    if (!currentConversationId) {
+      const conversation = await createConversationMutation.mutateAsync();
+      setCurrentConversationId(conversation.id);
+      await sendMessage(conversation.id, content);
+    } else {
+      await sendMessage(currentConversationId, content);
+    }
+  };
+
+  const sendMessage = async (conversationId: string, content: string) => {
+    const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      conversationId,
+      role: "user",
+      content,
+      type: "text",
+      metadata: null,
+      createdAt: new Date(),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+    setIsTyping(true);
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          conversationId,
+          message: content,
+          provider,
+        }),
+      });
+
+      if (!response.ok) throw new Error("Failed to send message");
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let fullResponse = "";
+      let buffer = "";
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              const data = line.slice(6).trim();
+              if (!data) continue;
+
+              try {
+                const parsed = JSON.parse(data);
+                if (parsed.done) {
+                  break;
+                }
+                if (parsed.content) {
+                  fullResponse += parsed.content;
+
+                  setMessages((prev) => {
+                    const filtered = prev.filter((m) => m.id !== "temp-assistant");
+                    return [
+                      ...filtered,
+                      {
+                        id: "temp-assistant",
+                        conversationId,
+                        role: "assistant",
+                        content: fullResponse,
+                        type: "text",
+                        metadata: null,
+                        createdAt: new Date(),
+                      },
+                    ];
+                  });
+                }
+              } catch (e) {
+                console.error("Failed to parse SSE data:", e);
+              }
+            }
+          }
+        }
+      }
+
+      // Reload messages to get the final saved version
+      await loadMessages(conversationId);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  const handleNewChat = () => {
+    createConversationMutation.mutate();
+  };
+
+  const toggleTheme = () => {
+    const newTheme = theme === "light" ? "dark" : "light";
+    setTheme(newTheme);
+    document.documentElement.classList.toggle("dark");
+    localStorage.setItem("theme", newTheme);
+  };
+
+  const isEmpty = messages.length === 0 && !isTyping;
+
+  return (
+    <div className="flex flex-col h-full">
+      <header className="h-16 border-b px-4 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2">
+          <h1 className="text-lg font-semibold" data-testid="text-app-title">
+            FABS GPT
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Select value={provider} onValueChange={(v: any) => setProvider(v)}>
+            <SelectTrigger className="w-32" data-testid="select-provider">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="openai">OpenAI</SelectItem>
+              <SelectItem value="gemini">Gemini</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Button
+            variant="outline"
+            size="default"
+            onClick={handleNewChat}
+            data-testid="button-new-chat"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            New Chat
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleTheme}
+            data-testid="button-theme-toggle"
+          >
+            {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+          </Button>
+        </div>
+      </header>
+
+      <div ref={scrollContainerRef} onScroll={handleScroll} className="flex-1 overflow-y-auto">
+        {isEmpty ? (
+          <EmptyState onSuggestionClick={handleSendMessage} />
+        ) : (
+          <div className="max-w-3xl mx-auto px-4 py-6">
+            <div className="space-y-6">
+              {messages.map((message) => (
+                <ChatMessage
+                  key={message.id}
+                  role={message.role as "user" | "assistant"}
+                  content={message.content}
+                />
+              ))}
+              {isTyping && <TypingIndicator />}
+              <div ref={messagesEndRef} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <ScrollToBottom show={showScrollButton} onClick={() => scrollToBottom()} />
+
+      <div className="border-t px-4 py-4 bg-background">
+        <div className="max-w-3xl mx-auto">
+          <ChatInput onSend={handleSendMessage} disabled={isTyping} placeholder="Type your message..." />
+        </div>
+      </div>
+    </div>
+  );
+}
