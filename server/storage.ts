@@ -7,8 +7,15 @@ import {
   type InsertGeneratedImage,
   type CodeExecution,
   type InsertCodeExecution,
+  conversations,
+  messages,
+  generatedImages,
+  codeExecutions,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { drizzle } from "drizzle-orm/neon-serverless";
+import { Pool } from "@neondatabase/serverless";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   // Conversations
@@ -154,4 +161,100 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export class PgStorage implements IStorage {
+  private db;
+
+  constructor() {
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    this.db = drizzle(pool);
+  }
+
+  async createConversation(insertConversation: InsertConversation): Promise<Conversation> {
+    const [conversation] = await this.db
+      .insert(conversations)
+      .values(insertConversation)
+      .returning();
+    return conversation;
+  }
+
+  async getConversation(id: string): Promise<Conversation | undefined> {
+    const [conversation] = await this.db
+      .select()
+      .from(conversations)
+      .where(eq(conversations.id, id));
+    return conversation;
+  }
+
+  async listConversations(): Promise<Conversation[]> {
+    return await this.db
+      .select()
+      .from(conversations)
+      .orderBy(desc(conversations.createdAt));
+  }
+
+  async deleteConversation(id: string): Promise<void> {
+    await this.db.delete(conversations).where(eq(conversations.id, id));
+  }
+
+  async createMessage(insertMessage: InsertMessage): Promise<Message> {
+    const [message] = await this.db
+      .insert(messages)
+      .values(insertMessage)
+      .returning();
+    return message;
+  }
+
+  async getMessagesByConversation(conversationId: string): Promise<Message[]> {
+    return await this.db
+      .select()
+      .from(messages)
+      .where(eq(messages.conversationId, conversationId))
+      .orderBy(messages.createdAt);
+  }
+
+  async createGeneratedImage(insertImage: InsertGeneratedImage): Promise<GeneratedImage> {
+    const [image] = await this.db
+      .insert(generatedImages)
+      .values(insertImage)
+      .returning();
+    return image;
+  }
+
+  async getGeneratedImages(conversationId?: string): Promise<GeneratedImage[]> {
+    if (conversationId) {
+      return await this.db
+        .select()
+        .from(generatedImages)
+        .where(eq(generatedImages.conversationId, conversationId))
+        .orderBy(desc(generatedImages.createdAt));
+    }
+    return await this.db
+      .select()
+      .from(generatedImages)
+      .orderBy(desc(generatedImages.createdAt));
+  }
+
+  async createCodeExecution(insertExecution: InsertCodeExecution): Promise<CodeExecution> {
+    const [execution] = await this.db
+      .insert(codeExecutions)
+      .values(insertExecution)
+      .returning();
+    return execution;
+  }
+
+  async getCodeExecutions(conversationId?: string): Promise<CodeExecution[]> {
+    if (conversationId) {
+      return await this.db
+        .select()
+        .from(codeExecutions)
+        .where(eq(codeExecutions.conversationId, conversationId))
+        .orderBy(desc(codeExecutions.createdAt));
+    }
+    return await this.db
+      .select()
+      .from(codeExecutions)
+      .orderBy(desc(codeExecutions.createdAt));
+  }
+}
+
+export const storage = new PgStorage();
