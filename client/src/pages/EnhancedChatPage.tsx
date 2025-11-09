@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect } from "react";
-import { Plus, Moon, Sun } from "lucide-react";
+import { Plus, Moon, Sun, MessageSquare, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ChatMessage from "@/components/ChatMessage";
 import ChatInput from "@/components/ChatInput";
 import TypingIndicator from "@/components/TypingIndicator";
 import EmptyState from "@/components/EmptyState";
 import ScrollToBottom from "@/components/ScrollToBottom";
+import VoiceInput from "@/components/VoiceInput";
 import {
   Select,
   SelectContent,
@@ -25,8 +26,10 @@ export default function EnhancedChatPage() {
   const [showScrollButton, setShowScrollButton] = useState(false);
   const [provider, setProvider] = useState<"openai" | "gemini">("openai");
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [isTalkMode, setIsTalkMode] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const { toast } = useToast();
 
   const { data: conversations = [] } = useQuery<Conversation[]>({
@@ -179,6 +182,11 @@ export default function EnhancedChatPage() {
 
       // Reload messages to get the final saved version
       await loadMessages(conversationId);
+
+      // If in talk mode, speak the response
+      if (isTalkMode && fullResponse) {
+        await speakText(fullResponse);
+      }
     } catch (error: any) {
       toast({
         title: "Error",
@@ -188,6 +196,63 @@ export default function EnhancedChatPage() {
     } finally {
       setIsTyping(false);
     }
+  };
+
+  const speakText = async (text: string) => {
+    try {
+      // Stop and cleanup any currently playing audio
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+        audioRef.current = null;
+      }
+
+      // Limit text length for TTS
+      const truncatedText = text.substring(0, 4000);
+
+      const response = await fetch("/api/text-to-speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: truncatedText }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to generate speech");
+      }
+
+      const blob = await response.blob();
+      const audioUrl = URL.createObjectURL(blob);
+
+      const audio = new Audio(audioUrl);
+      audioRef.current = audio;
+
+      audio.onerror = () => {
+        console.error("Audio playback error");
+        toast({
+          title: "Audio Error",
+          description: "Failed to play AI response",
+          variant: "destructive",
+        });
+      };
+
+      audio.onended = () => {
+        URL.revokeObjectURL(audioUrl);
+      };
+
+      await audio.play();
+    } catch (error: any) {
+      console.error("Text-to-speech error:", error);
+      toast({
+        title: "Voice Error",
+        description: error.message || "Failed to generate voice response",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleVoiceTranscript = (transcript: string) => {
+    handleSendMessage(transcript);
   };
 
   const handleNewChat = () => {
@@ -222,6 +287,25 @@ export default function EnhancedChatPage() {
               <SelectItem value="gemini">Gemini</SelectItem>
             </SelectContent>
           </Select>
+
+          <Button
+            variant={isTalkMode ? "default" : "outline"}
+            size="default"
+            onClick={() => setIsTalkMode(!isTalkMode)}
+            data-testid="button-talk-mode"
+          >
+            {isTalkMode ? (
+              <>
+                <Mic className="h-4 w-4 mr-2" />
+                Talk Mode
+              </>
+            ) : (
+              <>
+                <MessageSquare className="h-4 w-4 mr-2" />
+                Chat Mode
+              </>
+            )}
+          </Button>
 
           <Button
             variant="outline"
@@ -268,7 +352,16 @@ export default function EnhancedChatPage() {
 
       <div className="border-t px-4 py-4 bg-background">
         <div className="max-w-3xl mx-auto">
-          <ChatInput onSend={handleSendMessage} disabled={isTyping} placeholder="Type your message..." />
+          {isTalkMode ? (
+            <div className="flex items-center justify-center gap-4">
+              <VoiceInput onTranscript={handleVoiceTranscript} disabled={isTyping} />
+              <span className="text-sm text-muted-foreground">
+                Click the microphone to speak
+              </span>
+            </div>
+          ) : (
+            <ChatInput onSend={handleSendMessage} disabled={isTyping} placeholder="Type your message..." />
+          )}
         </div>
       </div>
     </div>

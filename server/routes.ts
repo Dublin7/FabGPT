@@ -273,6 +273,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Text-to-speech endpoint
+  app.post("/api/text-to-speech", async (req, res) => {
+    try {
+      const { text } = req.body;
+
+      if (!text) {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      // Limit text length to prevent abuse (OpenAI TTS limit is 4096 chars)
+      if (text.length > 4000) {
+        return res.status(400).json({ error: "Text is too long (max 4000 characters)" });
+      }
+
+      const mp3 = await openai.audio.speech.create({
+        model: "tts-1",
+        voice: "alloy",
+        input: text.substring(0, 4000), // Extra safety truncation
+      });
+
+      const buffer = Buffer.from(await mp3.arrayBuffer());
+      res.set("Content-Type", "audio/mpeg");
+      res.set("Content-Length", buffer.length.toString());
+      res.send(buffer);
+    } catch (error: any) {
+      console.error("Text-to-speech error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
