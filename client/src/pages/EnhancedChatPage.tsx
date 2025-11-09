@@ -74,11 +74,11 @@ export default function EnhancedChatPage() {
 
   const createConversationMutation = useMutation({
     mutationFn: async (): Promise<Conversation> => {
-      const response = await apiRequest("/api/conversations", "POST", {
+      const response = await apiRequest("POST", "/api/conversations", {
         title: "New Chat",
         mode: "chat",
       });
-      return response as Conversation;
+      return await response.json();
     },
     onSuccess: (conversation: Conversation) => {
       setCurrentConversationId(conversation.id);

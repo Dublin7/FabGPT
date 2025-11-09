@@ -47,29 +47,23 @@ export default function CodeEditor({
 }: CodeEditorProps) {
   const [code, setCode] = useState(initialCode);
   const [language, setLanguage] = useState(initialLanguage);
+  const [previewContent, setPreviewContent] = useState("");
   const [previewKey, setPreviewKey] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     updatePreview();
-  }, [code, previewKey]);
+  }, [code, language]);
 
   const updatePreview = () => {
-    if (!iframeRef.current) return;
-
-    const iframe = iframeRef.current;
-    const doc = iframe.contentDocument || iframe.contentWindow?.document;
-
-    if (!doc) return;
+    let htmlContent = "";
 
     if (language === "html") {
-      doc.open();
-      doc.write(code);
-      doc.close();
+      htmlContent = code;
     } else if (language === "javascript") {
       // Wrap JS in basic HTML
-      const htmlContent = `
+      htmlContent = `
         <!DOCTYPE html>
         <html>
         <head>
@@ -102,10 +96,27 @@ export default function CodeEditor({
         </body>
         </html>
       `;
-      doc.open();
-      doc.write(htmlContent);
-      doc.close();
+    } else if (language === "css") {
+      htmlContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <style>
+            ${code}
+          </style>
+        </head>
+        <body>
+          <h1>CSS Preview</h1>
+          <p>Apply your styles to elements above</p>
+          <button>Button</button>
+          <div class="container">Container</div>
+        </body>
+        </html>
+      `;
     }
+
+    setPreviewContent(htmlContent);
   };
 
   const handleCopy = () => {
@@ -207,6 +218,7 @@ export default function CodeEditor({
             <iframe
               ref={iframeRef}
               key={previewKey}
+              srcDoc={previewContent}
               className="w-full h-full rounded-md"
               sandbox="allow-scripts allow-modals allow-forms allow-popups"
               title="Code Preview"
