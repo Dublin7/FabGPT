@@ -30,6 +30,7 @@ export default function EnhancedChatPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const isNewChatRef = useRef(false);
   const { toast } = useToast();
 
   const { data: conversations = [] } = useQuery<Conversation[]>({
@@ -40,6 +41,14 @@ export default function EnhancedChatPage() {
     const isDark = document.documentElement.classList.contains("dark");
     setTheme(isDark ? "dark" : "light");
   }, []);
+
+  // Auto-load most recent conversation on page load (but not when user clicked New Chat)
+  useEffect(() => {
+    if (conversations.length > 0 && !currentConversationId && !isNewChatRef.current) {
+      const mostRecent = conversations[0]; // Already sorted by createdAt desc
+      setCurrentConversationId(mostRecent.id);
+    }
+  }, [conversations, currentConversationId]);
 
   useEffect(() => {
     if (currentConversationId) {
@@ -89,16 +98,6 @@ export default function EnhancedChatPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
     },
   });
-
-  const handleSendMessage = async (content: string) => {
-    if (!currentConversationId) {
-      const conversation = await createConversationMutation.mutateAsync();
-      setCurrentConversationId(conversation.id);
-      await sendMessage(conversation.id, content);
-    } else {
-      await sendMessage(currentConversationId, content);
-    }
-  };
 
   const sendMessage = async (conversationId: string, content: string) => {
     const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -256,7 +255,24 @@ export default function EnhancedChatPage() {
   };
 
   const handleNewChat = () => {
-    createConversationMutation.mutate();
+    // Clear current conversation to show welcome screen
+    // New conversation will be created when user sends first message
+    isNewChatRef.current = true;
+    setCurrentConversationId(null);
+    setMessages([]);
+  };
+
+  const handleSendMessage = async (content: string) => {
+    // Clear the new chat flag when sending a message
+    isNewChatRef.current = false;
+    
+    if (!currentConversationId) {
+      const conversation = await createConversationMutation.mutateAsync();
+      setCurrentConversationId(conversation.id);
+      await sendMessage(conversation.id, content);
+    } else {
+      await sendMessage(currentConversationId, content);
+    }
   };
 
   const toggleTheme = () => {

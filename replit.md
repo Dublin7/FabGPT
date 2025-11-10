@@ -4,6 +4,12 @@
 
 FABS GPT is a multi-modal AI chat application that provides conversational AI, image generation, code execution, and AI agent capabilities. The application serves as a productivity tool with a clean, modern chat interface designed for embeddability and professional use. It supports multiple AI providers (OpenAI and Google Gemini) and offers distinct modes for different use cases: chat, image generation, code playground, and AI agents.
 
+### Recent Updates (November 2025)
+- ✅ **Production Database**: Migrated to PostgreSQL with persistent storage using Neon HTTP driver
+- ✅ **Voice Chat Mode**: Added "Talk Mode" with speech-to-text (Web Speech API) and text-to-speech (OpenAI TTS)
+- ✅ **Conversation Persistence**: Auto-loads most recent conversation on page load
+- ✅ **UX Improvements**: "New Chat" no longer creates empty database records; conversations created on first message
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -29,12 +35,18 @@ Preferred communication style: Simple, everyday language.
 - TanStack Query for async server state with aggressive caching (staleTime: Infinity)
 - React hooks for local component state
 - Context API for sidebar state and theme management
+- **isNewChatRef** flag prevents auto-reload after "New Chat" button click
 
 **Key Design Decisions**
 - Conversation-first layout with maximum readability
 - Full viewport height layout (h-screen) with fixed header, scrollable message area, and sticky input
 - Max conversation width of 3xl for optimal reading experience
 - Distinct visual treatment for user vs AI messages (right-aligned with background vs left-aligned minimal)
+- **Voice Chat Toggle**: Button switches between Chat Mode (keyboard) and Talk Mode (voice)
+  - Chat Mode: Traditional text input with send button
+  - Talk Mode: Microphone button for voice input, AI responses spoken aloud
+  - Web Speech API for speech-to-text (client-side, no API needed)
+  - OpenAI TTS API for text-to-speech responses (alloy voice, 4000 char limit)
 
 ### Backend Architecture
 
@@ -49,12 +61,18 @@ Preferred communication style: Simple, everyday language.
 - Both clients configured to use Replit's AI Integrations service via custom base URLs
 - Provider selection exposed in UI for user choice between OpenAI and Gemini
 
-**Data Storage Design**
-- In-memory storage implementation (MemStorage) using Map data structures
-- Storage interface (IStorage) designed for easy migration to persistent database
-- Schema defined with Drizzle ORM for PostgreSQL (Neon Database via @neondatabase/serverless)
+**Data Storage Design** (Updated: November 2025)
+- **Production PostgreSQL storage** using Neon serverless database
+- **HTTP-only driver** (`drizzle-orm/neon-http` + `neon()` function) for Replit compatibility
+  - Avoids WebSocket issues in Replit environment
+  - Uses HTTP fetch for all database operations
+  - Configured with `fetchConnectionCache: true` for sub-10ms queries
+- Storage interface (IStorage) abstracts database operations
+- Schema defined with Drizzle ORM for type-safe database access
 - Four main entities: Conversations, Messages, GeneratedImages, CodeExecutions
 - Cascade deletion for related entities when conversations are deleted
+- **Conversation auto-loading**: Most recent conversation loads automatically on page load
+- **Deferred conversation creation**: New conversations created only when first message is sent (prevents empty records)
 
 **API Structure**
 - RESTful endpoints under `/api/*` prefix
@@ -104,7 +122,10 @@ Currently not implemented. The application is designed for single-user or truste
 
 ### Database & Storage
 - **Neon Database**: PostgreSQL serverless database via @neondatabase/serverless
+  - **HTTP driver** using `neon()` function (no WebSocket required)
+  - Production-ready persistence with Replit compatibility
 - **Drizzle ORM**: Type-safe database operations and schema management
+  - Uses `drizzle-orm/neon-http` for HTTP-only connections
 - **Drizzle Kit**: Database migrations and schema introspection
 
 ### UI Libraries & Frameworks
