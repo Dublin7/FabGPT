@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Source Playlist Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+        // --- Firebase Imports ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, query, updateDoc, arrayUnion, arrayRemove, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Tailwind config for custom colors
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-blue': '#1DB954',
+                        'secondary-yellow': '#FF9900',
+                        'tertiary-red': '#FF0000',
+                        'dark-bg': '#121212',
+                        'card-bg': '#181818',
+                        'light-gray': '#B3B3B3',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for aesthetics */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #242424;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #535353;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #b3b3b3;
+        }
+    </style>
+</head>
+<body class="bg-dark-bg text-light-gray min-h-screen p-4 sm:p-8 font-sans">
+
+    <div id="app" class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-extrabold text-white mb-2">Merged Playlist Controls</h1>
+        <p class="mb-6 text-gray-400">Manage playback order for your multi-platform music collection.</p>
+
+        <!-- Loading & Status -->
+        <div id="loading" class="text-primary-blue font-semibold mb-4 hidden">Initializing and loading playlist...</div>
+        <div id="error-message" class="bg-red-900 text-red-300 p-3 rounded-lg mb-4 hidden"></div>
+
+        <!-- Current Track Display -->
+        <div id="current-track-card" class="bg-card-bg p-6 rounded-xl shadow-lg mb-8 transition-all duration-300">
+            <h2 class="text-xl font-bold text-white mb-2">Now Playing:</h2>
+            <div id="current-track-title" class="text-lg text-primary-blue">--- Select a track or hit Play ---</div>
+            <div id="current-track-artist" class="text-sm text-light-gray"></div>
+            <div id="current-track-source" class="text-xs text-secondary-yellow mt-1"></div>
+        </div>
+        
+        <!-- Controls and Settings -->
+        <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center bg-card-bg p-4 rounded-xl shadow-lg mb-8 space-y-4 sm:space-y-0 sm:space-x-4">
+            
+            <!-- Playback Controls -->
+            <div class="flex space-x-2">
+                <button id="prev-btn" class="p-3 bg-gray-700 text-white rounded-full hover:bg-gray-600 transition duration-150 active:scale-95 disabled:opacity-50" title="Previous Track">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5"></line></svg>
+                </button>
+                <button id="play-pause-btn" class="p-3 bg-primary-blue text-white rounded-full hover:bg-green-600 transition duration-150 active:scale-95 w-12 h-12 flex items-center justify-center" title="Play">
+                    <svg id="play-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                    <svg id="pause-icon" class="hidden" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                </button>
+                <button id="next-btn" class="p-3 bg-gray-700 text-white rounded-full hover:bg-gray-600 transition duration-150 active:scale-95 disabled:opacity-50" title="Next Track">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
+                </button>
+            </div>
+            
+            <!-- Shuffle Toggle -->
+            <div class="flex items-center space-x-2">
+                <span class="text-sm font-medium text-white">Shuffle Mode:</span>
+                <button id="shuffle-toggle-btn" class="p-3 rounded-full transition duration-150 flex items-center justify-center w-12 h-12" title="Toggle Shuffle" style="background-color: #333; color: #fff;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                </button>
+            </div>
+
+            <!-- User ID Display -->
+            <div class="text-sm text-gray-400">
+                <span class="font-semibold text-white">User ID:</span> <span id="user-id">Loading...</span>
+            </div>
+        </div>
+
+        <!-- NEW: Link Input Section -->
+        <div class="bg-card-bg p-4 rounded-xl shadow-lg mb-8">
+            <h2 class="text-xl font-bold text-white mb-4">Add Link to Playlist</h2>
+            <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3">
+                <input type="text" id="link-input" placeholder="Paste Spotify, YouTube, or SoundCloud link here" 
+                       class="flex-grow p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:ring-primary-blue focus:border-primary-blue border-transparent transition" />
+                <button id="add-link-btn" class="p-3 bg-secondary-yellow text-dark-bg font-bold rounded-lg hover:bg-yellow-500 transition active:scale-95">
+                    Simulate Add Link & Resolve
+                </button>
+            </div>
+        </div>
+        
+        <!-- Playlist List -->
+        <div class="bg-card-bg p-4 rounded-xl shadow-xl">
+            <h2 class="text-xl font-bold text-white mb-4">Current Playlist (<span id="playback-order-name">Sequential</span>)</h2>
+            <div id="playlist-container" class="space-y-2 custom-scrollbar max-h-96 overflow-y-auto">
+                <div class="p-4 text-center text-gray-500">No songs loaded yet.</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Global Firebase vars (defined outside module scope by Canvas runtime)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        let db, auth;
+        let userId = null;
+        let playlist = []; // Array of song objects, ordered by added index
+        let shuffleSequence = []; // Array of indices for shuffle mode
+        let currentPlaybackIndex = 0; // Current index in the active sequence (playlist or shuffle)
+        let isShuffling = false;
+        let isPlaying = false;
+        
+        // Mock Playlist Data (Simulates successfully linked tracks)
+        const MOCK_PLAYLIST_DATA = [
+            { id: '1', title: 'Bohemian Rhapsody', artist: 'Queen', source: 'Spotify', spotifyId: '123...', ytId: 'xyz...', scId: 'abc...', order: 1 },
+            { id: '2', title: 'Smells Like Teen Spirit', artist: 'Nirvana', source: 'YouTube', spotifyId: '456...', ytId: 'def...', scId: 'ghi...', order: 2 },
+            { id: '3', title: 'Lose Yourself', artist: 'Eminem', source: 'SoundCloud', spotifyId: '789...', ytId: 'jkl...', scId: 'mno...', order: 3 },
+            { id: '4', title: 'Blinding Lights', artist: 'The Weeknd', source: 'Spotify', spotifyId: '012...', ytId: 'pqr...', scId: 'stu...', order: 4 },
+            { id: '5', title: 'Sweet Child o\' Mine', artist: 'Guns N\' Roses', source: 'YouTube', spotifyId: '345...', ytId: 'vwx...', scId: 'yzA...', order: 5 },
+        ];
+        
+        // Mock data for new songs added by the user
+        let newSongCounter = 6;
+        const MOCK_NEW_SONGS = [
+            { title: 'New Track - Electric Feel', artist: 'MGMT', source: 'Spotify' },
+            { title: 'New Track - Happier Than Ever', artist: 'Billie Eilish', source: 'YouTube' },
+            { title: 'New Track - Dreams', artist: 'Fleetwood Mac', source: 'SoundCloud' },
+            { title: 'New Track - Good Days', artist: 'SZA', source: 'Spotify' },
+        ];
+
+
+        // --- DOM Elements ---
+        const loadingEl = document.getElementById('loading');
+        const errorEl = document.getElementById('error-message');
+        const userIdEl = document.getElementById('user-id');
+        const currentTitleEl = document.getElementById('current-track-title');
+        const currentArtistEl = document.getElementById('current-track-artist');
+        const currentSourceEl = document.getElementById('current-track-source');
+        const playlistContainerEl = document.getElementById('playlist-container');
+        const shuffleToggleBtn = document.getElementById('shuffle-toggle-btn');
+        const playbackOrderNameEl = document.getElementById('playback-order-name');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playIcon = document.getElementById('play-icon');
+        const pauseIcon = document.getElementById('pause-icon');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        
+        const linkInputEl = document.getElementById('link-input');
+        const addLinkBtn = document.getElementById('add-link-btn');
+
+        /** Utility to display errors */
+        function displayError(message, err) {
+            console.error(message, err);
+            errorEl.textContent = `${message}: ${err?.message || 'Unknown error'}`;
+            errorEl.classList.remove('hidden');
+        }
+
+        /** Utility to clear error messages */
+        function clearError() {
+            errorEl.textContent = '';
+            errorEl.classList.add('hidden');
+        }
+        
+        /** Mock function to simulate the complex link resolution and matching process */
+        function resolveAndMatchLink(link) {
+            clearError();
+            if (!link || link.length < 10) {
+                displayError("Invalid Link", { message: "Please paste a longer link." });
+                return null;
+            }
+
+            // Cycle through the mock new songs
+            const mockData = MOCK_NEW_SONGS[(newSongCounter - 6) % MOCK_NEW_SONGS.length];
+
+            const newSong = {
+                id: crypto.randomUUID(),
+                title: `${mockData.title} (Added via Link)`,
+                artist: mockData.artist,
+                source: mockData.source, // This is the platform the link came from
+                spotifyId: `SPT-${newSongCounter}`, 
+                ytId: `YT-${newSongCounter}`, 
+                scId: `SC-${newSongCounter}`,
+                // The 'order' field is filled in when saving to Firestore
+            };
+            newSongCounter++;
+            return newSong;
+        }
+
+        /** Adds a new track to Firestore */
+        async function addTrackToFirestore(newTrack) {
+            if (!db || !userId) {
+                displayError("Database Error", { message: "Database not initialized." });
+                return;
+            }
+
+            // Determine the next order index (length of current playlist + 1)
+            const nextOrder = playlist.length > 0 ? Math.max(...playlist.map(t => t.order)) + 1 : 1;
+            
+            const trackToSave = { ...newTrack, order: nextOrder };
+
+            try {
+                const docPath = `/artifacts/${appId}/users/${userId}/playlist_data/merged_playlist`;
+                const playlistDocRef = doc(db, docPath);
+
+                // Atomically update the array in Firestore
+                await updateDoc(playlistDocRef, {
+                    tracks: arrayUnion(trackToSave)
+                });
+                
+                linkInputEl.value = ''; // Clear the input
+            } catch (e) {
+                // If it fails because the document structure isn't an array yet, we handle it
+                if (e.message.includes("arrayUnion")) {
+                    await setDoc(doc(db, `/artifacts/${appId}/users/${userId}/playlist_data/merged_playlist`), 
+                        { tracks: [trackToSave], initialized: true }, { merge: true });
+                } else {
+                    displayError("Failed to add track to database", e);
+                }
+            }
+        }
+
+        /** Handles the button click to simulate adding a link */
+        function handleAddLink() {
+            const link = linkInputEl.value.trim();
+            const newTrack = resolveAndMatchLink(link);
+
+            if (newTrack) {
+                addTrackToFirestore(newTrack);
+            }
+        }
+        
+        
+        /** Shuffles an array using the Fisher-Yates algorithm */
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        /** Generates a new shuffle sequence based on the current playlist */
+        function generateShuffleSequence(count) {
+            const indices = Array.from({ length: count }, (_, i) => i);
+            return shuffleArray(indices);
+        }
+
+        /** Toggles Shuffle Mode */
+        function toggleShuffle() {
+            isShuffling = !isShuffling;
+            playbackOrderNameEl.textContent = isShuffling ? 'Shuffle' : 'Sequential';
+            shuffleToggleBtn.style.backgroundColor = isShuffling ? 'rgb(29, 185, 84)' : '#333';
+            shuffleToggleBtn.style.color = isShuffling ? '#121212' : '#fff';
+
+            // If switching to shuffle, generate a new sequence
+            if (isShuffling && playlist.length > 0) {
+                shuffleSequence = generateShuffleSequence(playlist.length);
+                // Try to find the currently playing song in the new sequence and start from there
+                const currentTrack = getCurrentTrack();
+                if (currentTrack) {
+                    const originalIndex = playlist.findIndex(t => t.id === currentTrack.id);
+                    currentPlaybackIndex = shuffleSequence.findIndex(i => i === originalIndex);
+                } else {
+                    currentPlaybackIndex = 0; // Start at the beginning of the shuffle sequence
+                }
+            } else if (!isShuffling && playlist.length > 0) {
+                // If switching back to sequential, find the current song's original index
+                const currentTrack = getCurrentTrack();
+                if (currentTrack) {
+                    currentPlaybackIndex = playlist.findIndex(t => t.id === currentTrack.id);
+                } else {
+                    currentPlaybackIndex = 0;
+                }
+            }
+
+            // Re-render to highlight correct song
+            renderPlaylist();
+            updatePlaybackControls();
+        }
+
+        /** Returns the current track based on the active playback mode and index */
+        function getCurrentTrack() {
+            if (playlist.length === 0) return null;
+            if (isShuffling) {
+                const actualIndex = shuffleSequence[currentPlaybackIndex];
+                // Handle case where index might be out of bounds after list change
+                if (actualIndex === undefined) return playlist[0]; 
+                return playlist[actualIndex];
+            } else {
+                return playlist[currentPlaybackIndex];
+            }
+        }
+
+        /** Updates the Now Playing card */
+        function updateNowPlaying() {
+            const track = getCurrentTrack();
+            if (track) {
+                currentTitleEl.textContent = track.title;
+                currentArtistEl.textContent = `Artist: ${track.artist}`;
+                
+                let colorClass;
+                let sourceName;
+                if (track.source === 'Spotify') { colorClass = 'text-primary-blue'; sourceName = 'Playback Source: Spotify'; }
+                else if (track.source === 'YouTube') { colorClass = 'text-tertiary-red'; sourceName = 'Playback Source: YouTube'; }
+                else if (track.source === 'SoundCloud') { colorClass = 'text-secondary-yellow'; sourceName = 'Playback Source: SoundCloud'; }
+                
+                currentTitleEl.className = `text-lg font-bold ${colorClass}`;
+                currentSourceEl.textContent = sourceName;
+                currentTrackCard.style.borderColor = colorClass.split('-').pop() === 'blue' ? '#1DB954' : colorClass.split('-').pop() === 'yellow' ? '#FF9900' : '#FF0000';
+                currentTrackCard.classList.add('border-l-4');
+
+            } else {
+                currentTitleEl.textContent = '--- Select a track or hit Play ---';
+                currentArtistEl.textContent = '';
+                currentSourceEl.textContent = '';
+                currentTrackCard.classList.remove('border-l-4');
+                currentTrackCard.style.borderColor = 'transparent';
+            }
+            renderPlaylist();
+        }
+
+        /** Moves to the next track in the current sequence (sequential or shuffle) */
+        function playNext() {
+            if (playlist.length === 0) return;
+            currentPlaybackIndex++;
+            if (currentPlaybackIndex >= playlist.length) {
+                currentPlaybackIndex = 0; // Loop back to start (optional, can be stopped)
+            }
+            updateNowPlaying();
+            // Simulate playing action
+            isPlaying = true;
+            updatePlaybackControls();
+        }
+
+        /** Moves to the previous track in the current sequence (sequential or shuffle) */
+        function playPrevious() {
+            if (playlist.length === 0) return;
+            currentPlaybackIndex--;
+            if (currentPlaybackIndex < 0) {
+                currentPlaybackIndex = playlist.length - 1; // Loop back to end (optional)
+            }
+            updateNowPlaying();
+            // Simulate playing action
+            isPlaying = true;
+            updatePlaybackControls();
+        }
+
+        /** Toggles play/pause state */
+        function togglePlayPause() {
+            if (playlist.length === 0) return;
+            if (!isPlaying && getCurrentTrack() === null) {
+                // If nothing is playing, start from the beginning
+                currentPlaybackIndex = 0;
+            }
+            isPlaying = !isPlaying;
+            updateNowPlaying();
+            updatePlaybackControls();
+        }
+
+        /** Updates the visual state of the play/pause/next/prev buttons */
+        function updatePlaybackControls() {
+            if (isPlaying) {
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+                playPauseBtn.title = "Pause";
+            } else {
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+                playPauseBtn.title = "Play";
+            }
+            
+            // Disable prev/next if playlist is empty
+            const disabled = playlist.length === 0;
+            prevBtn.disabled = disabled;
+            nextBtn.disabled = disabled;
+        }
+
+        /** Renders the playlist list */
+        function renderPlaylist() {
+            playlistContainerEl.innerHTML = '';
+            if (playlist.length === 0) {
+                playlistContainerEl.innerHTML = '<div class="p-4 text-center text-gray-500">The playlist is empty. Add songs via links to see them here!</div>';
+                updatePlaybackControls();
+                updateNowPlaying();
+                return;
+            }
+
+            const activeSequence = isShuffling ? shuffleSequence : Array.from({ length: playlist.length }, (_, i) => i);
+            const currentTrack = getCurrentTrack();
+
+            activeSequence.forEach((originalIndex, sequenceIndex) => {
+                const track = playlist[originalIndex];
+                const isCurrent = currentTrack && track.id === currentTrack.id;
+                
+                // Get the displayed track number based on active sequence
+                const trackNumber = sequenceIndex + 1;
+                
+                const element = document.createElement('div');
+                element.className = `p-3 rounded-lg flex items-center justify-between cursor-pointer transition-all duration-200 
+                                     ${isCurrent ? 'bg-primary-blue bg-opacity-70 shadow-lg ring-2 ring-primary-blue scale-[1.02]' : 'bg-gray-800 hover:bg-gray-700'}`;
+                
+                element.onclick = () => {
+                    // Set the playback index to the clicked song's position in the active sequence
+                    currentPlaybackIndex = sequenceIndex;
+                    isPlaying = true; // Start playing immediately
+                    updateNowPlaying();
+                    updatePlaybackControls();
+                };
+
+                // Determine the icon and color based on the primary source for the track
+                let sourceIcon = '';
+                let sourceColor = 'text-white';
+                if (track.source === 'Spotify') {
+                    // Spotify Icon
+                    sourceIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="text-primary-blue"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.3 14.8c-.2.3-.6.4-.9.2-2.1-1.3-4.8-2.3-7.7-2.7-.4-.1-.8.2-.9.6-.1.4.2.8.6.9 3.2.4 6.2 1.5 8.7 3.1.3.1.6 0 .8-.2.2-.3.1-.7-.2-1zm1-2.9c-.3.4-.9.6-1.3.3-2.4-1.5-6.1-2.4-9.9-2.8-.5-.1-.9.2-1.1.7-.2.5.1 1 .6 1.1 4.2.4 8.2 1.4 11 3.1.4.3.9.1 1.1-.3.3-.4.1-.9-.3-1zm1-3.1c-.4.5-1.1.7-1.7.4-2.8-1.7-7-2.8-11.7-3.1-.7-.1-1.3.4-1.4 1-.1.7.4 1.3 1 1.4 5 .3 9.7 1.4 12.8 3.4.6.4 1.4.2 1.8-.4.4-.6.2-1.3-.4-1.7z"/></svg>`;
+                } else if (track.source === 'YouTube') {
+                    // YouTube Icon
+                    sourceIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="text-tertiary-red"><path d="M21.543 6.494c-.813-.541-1.792-.835-2.835-.858C17.7 5.518 12 5.518 12 5.518s-5.7 0-8.708.118c-1.043.023-2.022.317-2.835.858C.723 7.034.333 8.163.333 9.488v5.024c0 1.325.39 2.454 1.124 2.994.813.541 1.792.835 2.835.858C6.3 18.482 12 18.482 12 18.482s5.7 0 8.708-.118c1.043-.023 2.022-.317 2.835-.858.734-.54 1.124-1.669 1.124-2.994V9.488c0-1.325-.39-2.454-1.124-2.994zM9.522 14.89V9.11l4.908 2.89-4.908 2.89z"/></svg>`;
+                } else if (track.source === 'SoundCloud') {
+                    // SoundCloud Icon
+                    sourceIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="text-secondary-yellow"><path d="M20.5 5.5c-1.4 0-2.5 1.1-2.5 2.5s1.1 2.5 2.5 2.5 2.5-1.1 2.5-2.5-1.1-2.5-2.5-2.5zm-3 1.5c.3 0 .5.2.5.5v2.8c-.3.2-.8.5-1.5.5-1 0-1.8-.6-1.8-1.5 0-1 .8-1.8 1.8-1.8.8 0 1.5.5 1.5.5zM12 13c-3.3 0-6-2.7-6-6s2.7-6 6-6c1.2 0 2.4.4 3.3 1.1.2.1.3.4.1.6-.1.2-.4.3-.6.1-.8-.5-1.7-.8-2.8-.8-2.5 0-4.5 2-4.5 4.5s2 4.5 4.5 4.5c2.3 0 4.2-1.7 4.5-4h-1.5c-.3 0-.5-.2-.5-.5s.2-.5.5-.5h2.5c.3 0 .5.2.5.5v4.5c0 .3-.2.5-.5.5s-.5-.2-.5-.5V13c-2.3 0-4.2 1.7-4.5 4h1.5c.3 0 .5.2.5.5s-.2.5-.5.5h-2.5c-.3 0-.5-.2-.5-.5v-4.5c0-.3.2-.5.5-.5z"/></svg>`;
+                }
+
+
+                element.innerHTML = `
+                    <div class="flex items-center space-x-3 w-full">
+                        <span class="font-bold w-6 text-center ${isCurrent ? 'text-black' : 'text-gray-400'}">${trackNumber}.</span>
+                        ${sourceIcon}
+                        <div class="flex-grow min-w-0">
+                            <div class="truncate font-semibold ${isCurrent ? 'text-black' : 'text-white'}">${track.title}</div>
+                            <div class="text-xs text-light-gray">${track.artist}</div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-mono p-1 rounded ${isCurrent ? 'text-black bg-white' : 'text-gray-400 bg-gray-700'}">${track.source}</span>
+                `;
+                playlistContainerEl.appendChild(element);
+            });
+        }
+
+        /** Main initialization function */
+        async function initialize() {
+            loadingEl.classList.remove('hidden');
+            clearError();
+
+            try {
+                if (!firebaseConfig) {
+                    throw new Error("Firebase config is missing. Cannot initialize Firestore.");
+                }
+                
+                // 1. Initialize Firebase
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('error'); // Only log errors to keep console clean
+
+                // 2. Authenticate
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                userId = auth.currentUser?.uid || crypto.randomUUID();
+                userIdEl.textContent = userId;
+
+                // 3. Define the document path (Private data)
+                const docPath = `/artifacts/${appId}/users/${userId}/playlist_data/merged_playlist`;
+                const playlistDocRef = doc(db, docPath);
+
+                // 4. Setup Realtime Listener (onSnapshot)
+                onSnapshot(playlistDocRef, (docSnap) => {
+                    if (docSnap.exists() && docSnap.data().tracks) {
+                        const newTracks = docSnap.data().tracks;
+                        
+                        // Check if the initial mock data needs to be added (only if list is empty)
+                        if (newTracks.length === 0 && docSnap.data().initialized) {
+                            // If initialized flag is set but tracks are empty, don't re-add mock data.
+                            playlist = [];
+                        } else if (!docSnap.data().initialized || newTracks.length === 0) {
+                            // First run: Initialize with mock data and set flag
+                            const initialTracks = MOCK_PLAYLIST_DATA.map((track, index) => ({
+                                ...track,
+                                order: index + 1
+                            }));
+                            setDoc(playlistDocRef, { tracks: initialTracks, initialized: true }, { merge: true })
+                                .catch(e => console.error("Failed to save initial playlist data:", e));
+                            return; // Wait for the new document snapshot
+                        } else {
+                            // Normal operation: Load existing data
+                            playlist = newTracks.sort((a, b) => a.order - b.order);
+                        }
+                        
+                        // Re-generate shuffle sequence if in shuffle mode or if playlist size changed
+                        if (isShuffling || shuffleSequence.length !== playlist.length) {
+                             shuffleSequence = generateShuffleSequence(playlist.length);
+                        }
+
+                    } else if (!docSnap.exists()) {
+                        // Document doesn't exist, create it with the initial tracks
+                         const initialTracks = MOCK_PLAYLIST_DATA.map((track, index) => ({
+                            ...track,
+                            order: index + 1
+                        }));
+                        setDoc(playlistDocRef, { tracks: initialTracks, initialized: true }, { merge: true })
+                            .catch(e => console.error("Failed to create playlist document:", e));
+                        return; // Wait for the new document snapshot
+                    }
+                    
+                    // After data update, re-render UI
+                    renderPlaylist();
+                    updateNowPlaying();
+                }, (error) => {
+                    displayError("Error listening to playlist updates", error);
+                });
+
+                // 5. Setup Event Listeners
+                shuffleToggleBtn.addEventListener('click', toggleShuffle);
+                playPauseBtn.addEventListener('click', togglePlayPause);
+                nextBtn.addEventListener('click', playNext);
+                prevBtn.addEventListener('click', playPrevious);
+                // New Link Button Listener
+                addLinkBtn.addEventListener('click', handleAddLink);
+
+
+            } catch (e) {
+                displayError("Initialization Failed", e);
+            } finally {
+                loadingEl.classList.add('hidden');
+            }
+        }
+
+        // Initialize on window load
+        window.onload = initialize;
+    </script>
+</body>
+</html>
+

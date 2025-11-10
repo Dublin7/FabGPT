@@ -7,6 +7,7 @@ import TypingIndicator from "@/components/TypingIndicator";
 import EmptyState from "@/components/EmptyState";
 import ScrollToBottom from "@/components/ScrollToBottom";
 import VoiceInput from "@/components/VoiceInput";
+import ModeSelector from "@/components/ModeSelector";
 import {
   Select,
   SelectContent,
@@ -25,6 +26,7 @@ export default function EnhancedChatPage() {
   const [isTyping, setIsTyping] = useState(false);
   const [showScrollButton, setShowScrollButton] = useState(false);
   const [provider, setProvider] = useState<"openai" | "gemini">("openai");
+  const [mode, setMode] = useState<"observer" | "vision" | "copilot" | "stillness">("copilot");
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [isTalkMode, setIsTalkMode] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -123,6 +125,7 @@ export default function EnhancedChatPage() {
           conversationId,
           message: content,
           provider,
+          mode,
         }),
       });
 
@@ -286,61 +289,67 @@ export default function EnhancedChatPage() {
 
   return (
     <div className="flex flex-col h-full">
-      <header className="h-16 border-b px-4 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2">
-          <h1 className="text-lg font-semibold" data-testid="text-app-title">
-            FABS GPT
-          </h1>
+      <header className="h-auto border-b px-4 py-3 flex flex-col gap-3 shrink-0">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-semibold" data-testid="text-app-title">
+              FABS GPT
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Select value={provider} onValueChange={(v: any) => setProvider(v)}>
+              <SelectTrigger className="w-32" data-testid="select-provider">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="openai">OpenAI</SelectItem>
+                <SelectItem value="gemini">Gemini</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Button
+              variant={isTalkMode ? "default" : "outline"}
+              size="default"
+              onClick={() => setIsTalkMode(!isTalkMode)}
+              data-testid="button-talk-mode"
+            >
+              {isTalkMode ? (
+                <>
+                  <Mic className="h-4 w-4 mr-2" />
+                  Talk Mode
+                </>
+              ) : (
+                <>
+                  <MessageSquare className="h-4 w-4 mr-2" />
+                  Chat Mode
+                </>
+              )}
+            </Button>
+
+            <Button
+              variant="outline"
+              size="default"
+              onClick={handleNewChat}
+              data-testid="button-new-chat"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              New Chat
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleTheme}
+              data-testid="button-theme-toggle"
+            >
+              {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+            </Button>
+          </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          <Select value={provider} onValueChange={(v: any) => setProvider(v)}>
-            <SelectTrigger className="w-32" data-testid="select-provider">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="openai">OpenAI</SelectItem>
-              <SelectItem value="gemini">Gemini</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Button
-            variant={isTalkMode ? "default" : "outline"}
-            size="default"
-            onClick={() => setIsTalkMode(!isTalkMode)}
-            data-testid="button-talk-mode"
-          >
-            {isTalkMode ? (
-              <>
-                <Mic className="h-4 w-4 mr-2" />
-                Talk Mode
-              </>
-            ) : (
-              <>
-                <MessageSquare className="h-4 w-4 mr-2" />
-                Chat Mode
-              </>
-            )}
-          </Button>
-
-          <Button
-            variant="outline"
-            size="default"
-            onClick={handleNewChat}
-            data-testid="button-new-chat"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            New Chat
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            data-testid="button-theme-toggle"
-          >
-            {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-          </Button>
+        
+        <div className="flex items-center justify-center">
+          <ModeSelector mode={mode} onModeChange={setMode} />
         </div>
       </header>
 

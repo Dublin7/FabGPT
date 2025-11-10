@@ -1,0 +1,2238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Musicverse DApp - AI Music Metaverse</title>
+    <style>
+        :root {
+            --bg-color: #0d0c1d;
+            --primary-color: #161b33;
+            --secondary-color: #2c3e50;
+            --accent-color: #4d80e4;
+            --highlight-color: #87CEEB;
+            --text-color: #f0f0f0;
+            --text-muted-color: #a0a0a0;
+            --success-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --font-family: 'Helvetica', Arial, sans-serif;
+
+            --border-radius-sm: 8px;
+            --border-radius-md: 12px;
+            --border-radius-lg: 20px;
+
+            --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.2);
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.4);
+            
+            --safe-area-top: env(safe-area-inset-top, 20px);
+            --safe-area-bottom: env(safe-area-inset-bottom, 20px);
+            --safe-area-left: env(safe-area-inset-left, 16px);
+            --safe-area-right: env(safe-area-inset-right, 16px);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            font-size: 16px;
+            background-color: var(--bg-color);
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: var(--font-family);
+            background: var(--bg-color);
+            color: var(--text-color);
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            overflow: hidden;
+        }
+
+        #app-container {
+            width: 100%;
+            height: 100vh;
+            max-width: 1200px;
+            max-height: 100vh;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            border-radius: 0;
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+            position: relative;
+        }
+        
+        @media (min-width: 481px) {
+            #app-container {
+                width: min(95vw, 450px);
+                height: min(95vh, 950px);
+                border-radius: var(--border-radius-lg);
+            }
+        }
+
+        .app-header {
+            padding: var(--safe-area-top) var(--safe-area-right) 1rem var(--safe-area-left);
+            background: rgba(13, 12, 29, 0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .app-header h1 {
+            font-size: clamp(1.25rem, 5vw, 1.5rem);
+            margin: 0;
+            font-weight: 600;
+            color: var(--highlight-color);
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        
+        .app-header h1:hover {
+            transform: scale(1.05);
+        }
+        
+        .balance-display {
+            background: var(--primary-color);
+            padding: 0.5rem 1rem;
+            border-radius: var(--border-radius-md);
+            font-size: clamp(0.9rem, 4vw, 1rem);
+            font-weight: 600;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .balance-display:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--danger-color);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        main {
+            flex-grow: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .page {
+            display: none;
+            padding: 1.5rem;
+            padding-bottom: calc(80px + var(--safe-area-bottom));
+            animation: slideInUp 0.4s ease-out;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px var(--accent-color); }
+            50% { box-shadow: 0 0 20px var(--accent-color), 0 0 30px var(--accent-color); }
+        }
+
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-around;
+            background: rgba(22, 27, 51, 0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 0.75rem 0;
+            padding-bottom: calc(0.75rem + var(--safe-area-bottom));
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+            color: var(--text-muted-color);
+            cursor: pointer;
+            transition: color 0.2s ease, transform 0.2s ease;
+            font-size: 0.75rem;
+            border: none;
+            background: none;
+            padding: 0.25rem 0.5rem;
+            position: relative;
+        }
+
+        .nav-item .icon {
+            font-size: 1.5rem;
+        }
+
+        .nav-item.active {
+            color: var(--highlight-color);
+            transform: scale(1.1);
+        }
+
+        .nav-item.has-notification::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            right: 8px;
+            width: 8px;
+            height: 8px;
+            background: var(--danger-color);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .card {
+            background: var(--primary-color);
+            border-radius: var(--border-radius-md);
+            padding: clamp(1rem, 4vw, 1.5rem);
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 0 0 1rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: center;
+            color: var(--text-color);
+            background: var(--accent-color);
+            border: none;
+            border-radius: var(--border-radius-md);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+            background-color: #3a6ac5;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: var(--secondary-color);
+        }
+        
+        .btn .spinner {
+            width: 1em;
+            height: 1em;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .btn-secondary { background: var(--secondary-color); }
+        .btn-secondary:active { background-color: #1e2a38; }
+        .btn-success { background: var(--success-color); }
+        .btn-success:active { background: #27ae60; }
+        .btn-warning { background: var(--warning-color); }
+        .btn-warning:active { background: #e67e22; }
+        .btn-danger { background: var(--danger-color); }
+        .btn-danger:active { background: #c0392b; }
+
+        .btn-live {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            animation: glow 2s infinite;
+        }
+
+        .input-group { margin-bottom: 1rem; }
+        .input-group label { display: block; margin-bottom: 0.5rem; color: var(--text-muted-color); font-weight: 500; }
+        .input-group input, .input-group textarea, .input-group select {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--bg-color);
+            border: 1px solid var(--secondary-color);
+            border-radius: var(--border-radius-sm);
+            color: var(--text-color);
+            font-size: 1rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .input-group input:focus, .input-group textarea:focus, .input-group select:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(77, 128, 228, 0.2);
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-item { 
+            background: var(--secondary-color); 
+            padding: 1rem; 
+            border-radius: var(--border-radius-sm); 
+            text-align: center;
+            transition: transform 0.2s ease;
+        }
+        
+        .stat-item:hover {
+            transform: scale(1.05);
+        }
+        
+        .stat-item .value { 
+            font-size: 1.5rem; 
+            font-weight: 700; 
+            color: var(--highlight-color); 
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-item .label { 
+            font-size: 0.8rem; 
+            color: var(--text-muted-color); 
+        }
+
+        #page-mine .visualizer-container {
+            position: relative;
+            height: 250px;
+            background: linear-gradient(135deg, #000428, #004e92);
+            border-radius: var(--border-radius-md);
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted-color);
+            border: 2px solid var(--accent-color);
+            box-shadow: inset 0 0 20px rgba(77, 128, 228, 0.3);
+        }
+        
+        #visualizerCanvas { 
+            width: 100%; 
+            height: 100%; 
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        
+        #visualizer-text {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+        
+        #track-info { 
+            text-align: center; 
+            margin-bottom: 1.5rem; 
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: var(--border-radius-md);
+        }
+        
+        #track-info h2 { 
+            margin: 0 0 0.25rem 0; 
+            color: var(--highlight-color);
+        }
+        
+        #track-info p { 
+            margin: 0; 
+            color: var(--text-muted-color); 
+        }
+        
+        #mine-button-container { 
+            position: relative; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            margin-top: 1.5rem; 
+        }
+        
+        #mine-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: linear-gradient(145deg, var(--accent-color), #3a6ac5);
+            border: 5px solid var(--primary-color);
+            box-shadow: 0 0 20px rgba(77, 128, 228, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            line-height: 1.2;
+            transition: all 0.3s ease;
+        }
+        
+        #mine-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(77, 128, 228, 0.8);
+        }
+        
+        #mine-button.mining {
+            animation: pulse 1s infinite;
+        }
+        
+        #beat-marker { 
+            position: absolute; 
+            width: 140px; 
+            height: 140px; 
+            border: 2px solid var(--highlight-color); 
+            border-radius: 50%; 
+            opacity: 0; 
+        }
+        
+        .beat-animation { 
+            animation: beat 0.5s ease-out; 
+        }
+        
+        @keyframes beat { 
+            0% { transform: scale(1); opacity: 1; } 
+            100% { transform: scale(1.5); opacity: 0; } 
+        }
+
+        .list-item { 
+            display: flex; 
+            align-items: center; 
+            padding: 1rem; 
+            background: var(--secondary-color); 
+            border-radius: var(--border-radius-sm); 
+            margin-bottom: 0.75rem; 
+            gap: 1rem;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .list-item:hover {
+            background: #34495e;
+            transform: translateX(5px);
+        }
+        
+        .list-item .icon { 
+            font-size: 1.5rem; 
+            min-width: 1.5rem;
+        }
+        
+        .list-item .info { 
+            flex-grow: 1; 
+        }
+        
+        .list-item .info h3 { 
+            margin: 0; 
+            font-size: 1rem; 
+        }
+        
+        .list-item .info p { 
+            margin: 0.25rem 0 0; 
+            font-size: 0.8rem; 
+            color: var(--text-muted-color); 
+        }
+        
+        .list-item .action { 
+            font-weight: bold; 
+            color: var(--highlight-color); 
+            font-size: 0.9rem;
+        }
+
+        .nft-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); 
+            gap: 1rem; 
+        }
+        
+        .nft-item { 
+            background: var(--secondary-color); 
+            border-radius: var(--border-radius-sm); 
+            padding: 1rem; 
+            text-align: center; 
+            border: 1px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .nft-item:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .nft-item .icon { 
+            font-size: 2.5rem; 
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        
+        .nft-item .name { 
+            font-size: 0.9rem; 
+            margin: 0.5rem 0 0.25rem 0; 
+            font-weight: 600;
+        }
+        
+        .nft-item .rarity { 
+            font-size: 0.7rem; 
+            color: var(--text-muted-color); 
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        
+        .nft-item.rarity-Common { border-color: #95a5a6; }
+        .nft-item.rarity-Rare { border-color: #3498db; box-shadow: 0 0 10px rgba(52, 152, 219, 0.3); }
+        .nft-item.rarity-Epic { border-color: #9b59b6; box-shadow: 0 0 10px rgba(155, 89, 182, 0.3); }
+        .nft-item.rarity-Legendary { border-color: #f1c40f; box-shadow: 0 0 10px rgba(241, 196, 15, 0.3); }
+        .nft-item.rarity-Mythic { border-color: #e74c3c; box-shadow: 0 0 15px rgba(231, 76, 60, 0.5); }
+
+        .toast {
+            position: fixed;
+            bottom: calc(90px + var(--safe-area-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: var(--border-radius-md);
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .toast.show { 
+            opacity: 1; 
+            transform: translate(-50%, -10px); 
+        }
+
+        #wallet-connector-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease-in-out;
+        }
+        
+        #wallet-connector-overlay.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .wallet-connector-modal {
+            background: var(--primary-color);
+            padding: 2rem;
+            border-radius: var(--border-radius-lg);
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+            transform: scale(0.95);
+            transition: transform 0.3s ease-in-out;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 90%;
+        }
+        
+        #wallet-connector-overlay.visible .wallet-connector-modal {
+            transform: scale(1);
+        }
+        
+        .wallet-connector-modal h2 { 
+            margin-top: 0; 
+            color: var(--highlight-color);
+        }
+        
+        .wallet-connector-modal p { 
+            color: var(--text-muted-color); 
+            margin-bottom: 1.5rem; 
+        }
+
+        .achievement-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: linear-gradient(135deg, var(--success-color), #27ae60);
+            color: white;
+            padding: 2rem;
+            border-radius: var(--border-radius-lg);
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+            z-index: 3000;
+            opacity: 0;
+            transition: all 0.4s ease;
+        }
+
+        .achievement-popup.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--secondary-color);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 0.5rem 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-color), var(--highlight-color));
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--danger-color);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+
+        .live-indicator::before {
+            content: '🔴';
+            animation: pulse 1s infinite;
+        }
+
+        .social-feed {
+            max-height: 300px;
+            overflow-y: auto;
+            background: var(--bg-color);
+            border-radius: var(--border-radius-sm);
+            padding: 1rem;
+        }
+
+        .social-item {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .social-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .social-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--accent-color), var(--highlight-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .social-content {
+            flex: 1;
+        }
+
+        .social-name {
+            font-weight: bold;
+            color: var(--highlight-color);
+            margin-bottom: 0.25rem;
+        }
+
+        .social-text {
+            color: var(--text-color);
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .social-time {
+            color: var(--text-muted-color);
+            font-size: 0.7rem;
+            margin-top: 0.25rem;
+        }
+
+        .quest-item {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: 1px solid var(--accent-color);
+            border-radius: var(--border-radius-md);
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .quest-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .quest-title {
+            font-weight: bold;
+            color: var(--highlight-color);
+        }
+
+        .quest-reward {
+            background: var(--success-color);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .quest-description {
+            color: var(--text-muted-color);
+            font-size: 0.9rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .api-settings {
+            background: var(--bg-color);
+            padding: 1rem;
+            border-radius: var(--border-radius-sm);
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 480px) {
+            .stat-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .nft-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            #mine-button {
+                width: 100px;
+                height: 100px;
+                font-size: 1rem;
+            }
+            
+            #beat-marker {
+                width: 120px;
+                height: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <header class="app-header">
+            <h1 onclick="showEasterEgg()">🎵 Musicverse</h1>
+            <div id="balance-display-container" class="balance-display">
+                <span id="beat-balance">--</span> BEAT 🪙
+                <div id="notification-badge" class="notification-badge" style="display: none;">!</div>
+            </div>
+        </header>
+
+        <main>
+            <div id="page-mine" class="page active">
+                <div class="visualizer-container">
+                    <canvas id="visualizerCanvas"></canvas>
+                    <span id="visualizer-text">🎵 Load a track to start real-time visualization</span>
+                </div>
+                
+                <div id="track-info">
+                    <h2 id="current-track-title">No Track Loaded</h2>
+                    <p id="current-track-artist">AI-generated tracks will sync on-chain stats</p>
+                    <audio id="current-audio-player" style="width: 100%; margin-top: 0.5rem; display: none;" controls></audio>
+                </div>
+                
+                <div class="card">
+                    <div class="stat-grid">
+                        <div class="stat-item">
+                            <div class="value" id="mined-today">--</div>
+                            <div class="label">Mined Today</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="value" id="accuracy">--%</div>
+                            <div class="label">On-Chain Accuracy</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="value" id="streak">🔥 --</div>
+                            <div class="label">Daily Streak</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="value" id="combo">⚡ --</div>
+                            <div class="label">Max Combo</div>
+                        </div>
+                    </div>
+                    
+                    <div id="xp-progress" style="margin: 1rem 0;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+                            <span style="font-size: 0.9rem; color: var(--text-muted-color);">Level Progress</span>
+                            <span id="xp-text" style="font-size: 0.9rem; color: var(--highlight-color);">120/1000 XP</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div id="xp-progress-fill" class="progress-fill" style="width: 12%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div id="mine-button-container">
+                        <div id="beat-marker"></div>
+                        <button id="mine-button" class="btn" disabled>Connect Wallet<br>to Mine</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-discover" class="page">
+                <div class="card">
+                    <h2 class="card-title">🎼 AI Music Studio</h2>
+                    
+                    <div class="api-settings">
+                        <div class="input-group">
+                            <label for="api-provider">AI Provider:</label>
+                            <select id="api-provider">
+                                <option value="demo">Demo Mode (No API)</option>
+                                <option value="openai">OpenAI (Free Tier)</option>
+                                <option value="huggingface">HuggingFace (Free)</option>
+                                <option value="anthropic">Anthropic Claude</option>
+                            </select>
+                        </div>
+                        <div class="input-group" id="api-key-group">
+                            <label for="api-key">API Key (optional for demo):</label>
+                            <input type="password" id="api-key" placeholder="Enter your API key">
+                            <small style="color: var(--text-muted-color); font-size: 0.8rem;">
+                                Your key is stored locally and never sent to our servers.
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group" style="margin-top: 1rem;">
+                        <label for="music-prompt">Describe the music you want to create:</label>
+                        <input type="text" id="music-prompt" placeholder="e.g., upbeat electronic dance track with cosmic vibes" style="font-size: 1rem;">
+                    </div>
+                    <button id="generate-music-btn" class="btn">🎵 Generate Music with AI</button>
+                    
+                    <div id="generated-music-player" style="display: none; margin-top: 1rem;">
+                        <div class="card" style="background: var(--secondary-color); margin: 0;">
+                            <h3 id="generated-track-title">🎶 Generated Track</h3>
+                            <audio id="music-player" controls style="width: 100%; margin: 0.5rem 0; display: none;"></audio>
+                            <p id="track-description" style="color: var(--text-muted-color); font-size: 0.9rem;"></p>
+                            <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                                <button id="load-to-mine-btn" class="btn btn-success" style="flex: 1;">Load for Mining</button>
+                                <button id="save-track-btn" class="btn btn-secondary" style="flex: 1;">💾 Save Track</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title">📈 Trending Tracks (Live AI Feed)</h2>
+                    <div id="trending-tracks">
+                        <div class="list-item" onclick="loadTrendingTrack(this)" data-track="cosmic-drift">
+                            <div class="icon">🎧</div>
+                            <div class="info">
+                                <h3>Cosmic Drift</h3>
+                                <p>by AI Producer "Astral Waves"</p>
+                            </div>
+                            <div class="action">+2.5 BEAT/mine</div>
+                        </div>
+                        <div class="list-item" onclick="loadTrendingTrack(this)" data-track="neon-pulse">
+                            <div class="icon">🎧</div>
+                            <div class="info">
+                                <h3>Neon Pulse</h3>
+                                <p>by AI Producer "Synth Rider"</p>
+                            </div>
+                            <div class="action">+2.0 BEAT/mine</div>
+                        </div>
+                        <div class="list-item" onclick="loadTrendingTrack(this)" data-track="quantum-beats">
+                            <div class="icon">🎧</div>
+                            <div class="info">
+                                <h3>Quantum Beats</h3>
+                                <p>by AI Producer "Digital Dreams"</p>
+                            </div>
+                            <div class="action">+1.8 BEAT/mine</div>
+                        </div>
+                    </div>
+                    <button id="refresh-trending-btn" class="btn btn-secondary">🔄 Refresh AI Trending</button>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">🎪 Live Concert Hall</h2>
+                    <div class="live-indicator">LIVE NOW</div>
+                    <div id="live-events">
+                        <div class="list-item">
+                            <div class="icon">🎤</div>
+                            <div class="info">
+                                <h3>AI Symphony Night</h3>
+                                <p>Live collaborative AI music • 1,247 listeners</p>
+                            </div>
+                            <div class="action">🔴 LIVE</div>
+                        </div>
+                        <div class="list-item">
+                            <div class="icon">🎭</div>
+                            <div class="info">
+                                <h3>Beat Mining Championship</h3>
+                                <p>Starting in 45 minutes • 500 BEAT prize pool</p>
+                            </div>
+                            <div class="action">Join Queue</div>
+                        </div>
+                    </div>
+                    <button id="join-concert-btn" class="btn btn-live">🎭 Join Live Concert</button>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">🌟 Daily AI Quests</h2>
+                    <div id="daily-quests">
+                        <div class="quest-item">
+                            <div class="quest-header">
+                                <span class="quest-title">🎵 Generate Your First Track</span>
+                                <span class="quest-reward">+50 BEAT</span>
+                            </div>
+                            <div class="quest-description">Use the AI Music Studio to create your first personalized track</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                        <div class="quest-item">
+                            <div class="quest-header">
+                                <span class="quest-title">⚡ Perfect Mining Combo</span>
+                                <span class="quest-reward">+25 BEAT</span>
+                            </div>
+                            <div class="quest-description">Achieve a 10-hit combo while mining beats</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 30%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-stake" class="page">
+                <div class="card">
+                    <h2 class="card-title">🔒 BEAT Staking Protocol</h2>
+                    <div class="stat-grid">
+                        <div class="stat-item">
+                            <div class="value" id="staked-amount">--</div>
+                            <div class="label">Your Staked</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="value">15.5%</div>
+                            <div class="label">Base APY</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="value" id="rewards-earned">--</div>
+                            <div class="label">Rewards Earned</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="value" id="total-staked-protocol">2.4M</div>
+                            <div class="label">Total Staked</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="input-group">
+                        <label for="stake-input">Amount to Stake/Unstake</label>
+                        <input type="number" id="stake-input" placeholder="0.00 BEAT" disabled>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button id="stake-button" class="btn" style="flex: 1;" disabled>🔒 Stake</button>
+                        <button id="unstake-button" class="btn btn-secondary" style="flex: 1;" disabled>🔓 Unstake</button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title">🎨 AI Visualizer NFT Minting</h2>
+                    <p style="color: var(--text-muted-color); margin-top: -0.5rem; margin-bottom: 1rem;">
+                        Burn 100 BEAT to mint a random ERC-721 AI Visualizer NFT. Each NFT enhances your mining experience!
+                    </p>
+                    <div class="stat-grid" style="margin-bottom: 1rem;">
+                        <div class="stat-item">
+                            <div class="value" id="nft-collection-size">0</div>
+                            <div class="label">Your NFTs</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="value">12.5%</div>
+                            <div class="label">Mining Bonus</div>
+                        </div>
+                    </div>
+                    <button id="mint-nft-button" class="btn btn-success" disabled>🎨 Mint AI NFT (100 BEAT)</button>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">💎 Governance & DAO</h2>
+                    <div class="list-item">
+                        <div class="icon">🗳️</div>
+                        <div class="info">
+                            <h3>Proposal: New AI Music Models</h3>
+                            <p>Vote on integrating advanced AI composers</p>
+                        </div>
+                        <div class="action">Vote</div>
+                    </div>
+                    <div class="list-item">
+                        <div class="icon">💰</div>
+                        <div class="info">
+                            <h3>Treasury: 500K BEAT</h3>
+                            <p>Community treasury for development</p>
+                        </div>
+                        <div class="action">Propose</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-profile" class="page">
+                <div class="card">
+                    <h2 class="card-title">👤 My Web3 Profile</h2>
+                    <div class="list-item">
+                        <div class="icon">🏆</div>
+                        <div class="info">
+                            <h3>Beat Miner Level <span id="user-level">1</span></h3>
+                            <p>Novice → Apprentice at Level 5</p>
+                        </div>
+                        <div class="action" id="user-xp">XP: 120/1000</div>
+                    </div>
+                    <div class="list-item">
+                        <div class="icon">⭐</div>
+                        <div class="info">
+                            <h3>Achievement Score</h3>
+                            <p id="achievement-count">3 of 25 achievements unlocked</p>
+                        </div>
+                        <div class="action">12%</div>
+                    </div>
+                    <div class="list-item">
+                        <div class="icon">🎵</div>
+                        <div class="info">
+                            <h3>AI Tracks Created</h3>
+                            <p>Personal music library</p>
+                        </div>
+                        <div class="action" id="tracks-created">0</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">🏆 Recent Achievements</h2>
+                    <div id="achievements-list">
+                        <div class="list-item">
+                            <div class="icon">🎵</div>
+                            <div class="info">
+                                <h3>First Steps</h3>
+                                <p>Connected your wallet • Just now</p>
+                            </div>
+                            <div class="action">+10 XP</div>
+                        </div>
+                        <div class="list-item" style="opacity: 0.5;">
+                            <div class="icon">🎯</div>
+                            <div class="info">
+                                <h3>Perfect Timing</h3>
+                                <p>Hit 5 perfect beats in a row</p>
+                            </div>
+                            <div class="action">Locked</div>
+                        </div>
+                        <div class="list-item" style="opacity: 0.5;">
+                            <div class="icon">🎨</div>
+                            <div class="info">
+                                <h3>AI Creator</h3>
+                                <p>Generate your first AI track</p>
+                            </div>
+                            <div class="action">Locked</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title">🎨 My AI Visualizer NFTs</h2>
+                    <div id="nft-collection" class="nft-grid">
+                        <p style="color: var(--text-muted-color); grid-column: 1 / -1; text-align: center;">Connect wallet to view your NFT collection.</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">🌐 Community Feed</h2>
+                    <div id="social-feed" class="social-feed">
+                        <div class="social-item">
+                            <div class="social-avatar">🎵</div>
+                            <div class="social-content">
+                                <div class="social-name">BeatMaster_AI</div>
+                                <div class="social-text">Just minted a Legendary Phoenix Visualizer! The AI-generated effects are incredible! 🔥</div>
+                                <div class="social-time">2 minutes ago</div>
+                            </div>
+                        </div>
+                        <div class="social-item">
+                            <div class="social-avatar">🎭</div>
+                            <div class="social-content">
+                                <div class="social-name">CosmicRider</div>
+                                <div class="social-text">Created my first AI track "Stellar Waves" - 47 perfect beats in a row! Mining feels so rewarding now.</div>
+                                <div class="social-time">8 minutes ago</div>
+                            </div>
+                        </div>
+                        <div class="social-item">
+                            <div class="social-avatar">🌟</div>
+                            <div class="social-content">
+                                <div class="social-name">DigitalDreamer</div>
+                                <div class="social-text">The live AI concert was amazing! Generated music in real-time based on community votes 🎶</div>
+                                <div class="social-time">15 minutes ago</div>
+                            </div>
+                        </div>
+                    </div>
+                    <button id="refresh-feed-btn" class="btn btn-secondary">🔄 Refresh Feed</button>
+                </div>
+            </div>
+        </main>
+
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-page="mine">
+                <span class="icon">🎵</span>
+                <span>Mine</span>
+            </button>
+            <button class="nav-item has-notification" data-page="discover">
+                <span class="icon">🎼</span>
+                <span>Discover</span>
+            </button>
+            <button class="nav-item" data-page="stake">
+                <span class="icon">🔒</span>
+                <span>Stake</span>
+            </button>
+            <button class="nav-item" data-page="profile">
+                <span class="icon">👤</span>
+                <span>Profile</span>
+            </button>
+        </nav>
+    </div>
+
+    <div id="wallet-connector-overlay">
+        <div class="wallet-connector-modal">
+            <h2>🚀 Welcome to Musicverse</h2>
+            <p>The first AI-powered music metaverse on the blockchain. Create, mine, and discover with artificial intelligence.</p>
+            <button id="connect-wallet-btn" class="btn">⚡ Connect Wallet & Enter Metaverse</button>
+        </div>
+    </div>
+
+    <div id="achievement-popup" class="achievement-popup">
+        <h2>🏆 Achievement Unlocked!</h2>
+        <div id="achievement-content">
+            <div style="font-size: 3rem; margin: 1rem 0;">🎵</div>
+            <h3 id="achievement-title">First Steps</h3>
+            <p id="achievement-desc">You've taken your first step into the Musicverse!</p>
+            <div style="margin-top: 1rem;">
+                <strong>+10 XP Earned</strong>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // Prevent double-tap zoom
+        document.body.addEventListener('dblclick', (event) => event.preventDefault());
+
+        // App Storage
+        const APP_STORAGE_KEY = 'MUSICVERSE_AI_CHAIN_STATE';
+        const API_KEY_STORAGE = 'MUSICVERSE_API_KEY';
+        const API_PROVIDER_STORAGE = 'MUSICVERSE_API_PROVIDER';
+
+        // UI Elements
+        const UIElements = {
+            pages: document.querySelectorAll('.page'),
+            navItems: document.querySelectorAll('.nav-item'),
+            balanceDisplay: document.getElementById('beat-balance'),
+            balanceDisplayContainer: document.getElementById('balance-display-container'),
+            notificationBadge: document.getElementById('notification-badge'),
+            
+            // Mining page elements
+            minedTodayDisplay: document.getElementById('mined-today'),
+            accuracyDisplay: document.getElementById('accuracy'),
+            streakDisplay: document.getElementById('streak'),
+            comboDisplay: document.getElementById('combo'),
+            xpText: document.getElementById('xp-text'),
+            xpProgressFill: document.getElementById('xp-progress-fill'),
+            mineButton: document.getElementById('mine-button'),
+            beatMarker: document.getElementById('beat-marker'),
+            currentTrackTitle: document.getElementById('current-track-title'),
+            currentTrackArtist: document.getElementById('current-track-artist'),
+            currentAudioPlayer: document.getElementById('current-audio-player'),
+            
+            // Discover page elements
+            apiProvider: document.getElementById('api-provider'),
+            apiKey: document.getElementById('api-key'),
+            musicPrompt: document.getElementById('music-prompt'),
+            generateMusicBtn: document.getElementById('generate-music-btn'),
+            generatedMusicPlayer: document.getElementById('generated-music-player'),
+            generatedTrackTitle: document.getElementById('generated-track-title'),
+            trackDescription: document.getElementById('track-description'),
+            musicPlayer: document.getElementById('music-player'),
+            loadToMineBtn: document.getElementById('load-to-mine-btn'),
+            saveTrackBtn: document.getElementById('save-track-btn'),
+            trendingTracks: document.getElementById('trending-tracks'),
+            refreshTrendingBtn: document.getElementById('refresh-trending-btn'),
+            joinConcertBtn: document.getElementById('join-concert-btn'),
+            
+            // Stake page elements
+            stakedAmountDisplay: document.getElementById('staked-amount'),
+            rewardsEarnedDisplay: document.getElementById('rewards-earned'),
+            nftCollectionSizeDisplay: document.getElementById('nft-collection-size'),
+            stakeInput: document.getElementById('stake-input'),
+            stakeButton: document.getElementById('stake-button'),
+            unstakeButton: document.getElementById('unstake-button'),
+            mintNftButton: document.getElementById('mint-nft-button'),
+            
+            // Profile page elements
+            userLevel: document.getElementById('user-level'),
+            userXp: document.getElementById('user-xp'),
+            achievementCount: document.getElementById('achievement-count'),
+            tracksCreated: document.getElementById('tracks-created'),
+            nftCollection: document.getElementById('nft-collection'),
+            socialFeed: document.getElementById('social-feed'),
+            refreshFeedBtn: document.getElementById('refresh-feed-btn'),
+            
+            // Modals and overlays
+            toast: document.getElementById('toast'),
+            walletOverlay: document.getElementById('wallet-connector-overlay'),
+            connectWalletBtn: document.getElementById('connect-wallet-btn'),
+            achievementPopup: document.getElementById('achievement-popup'),
+            achievementTitle: document.getElementById('achievement-title'),
+            achievementDesc: document.getElementById('achievement-desc'),
+        };
+
+        // App State
+        let isWalletConnected = false;
+        let isMiningActive = false;
+        let miningInterval, beatTimeout;
+        let canTap = false;
+        let currentCombo = 0;
+        let maxCombo = 0;
+        let currentTrack = null;
+        let generatedTracks = [];
+
+        // API Configuration
+        class AIAPIManager {
+            constructor() {
+                this.provider = localStorage.getItem(API_PROVIDER_STORAGE) || 'demo';
+                this.apiKey = localStorage.getItem(API_KEY_STORAGE) || '';
+            }
+
+            setProvider(provider) {
+                this.provider = provider;
+                localStorage.setItem(API_PROVIDER_STORAGE, provider);
+            }
+
+            setApiKey(key) {
+                this.apiKey = key;
+                localStorage.setItem(API_KEY_STORAGE, key);
+            }
+
+            async generateMusicDescription(prompt) {
+                switch(this.provider) {
+                    case 'openai':
+                        return await this.callOpenAI(prompt);
+                    case 'huggingface':
+                        return await this.callHuggingFace(prompt);
+                    case 'anthropic':
+                        return await this.callAnthropic(prompt);
+                    default:
+                        return this.demoMode(prompt);
+                }
+            }
+
+            async callOpenAI(prompt) {
+                if (!this.apiKey) throw new Error('OpenAI API key required');
+                
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${this.apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-3.5-turbo',
+                        messages: [{
+                            role: 'user',
+                            content: `Generate a creative music track description based on: "${prompt}". Include title, genre, mood, and a brief description. Format as JSON: {"title": "...", "genre": "...", "mood": "...", "description": "..."}`
+                        }],
+                        max_tokens: 200
+                    })
+                });
+
+                const data = await response.json();
+                if (data.error) throw new Error(data.error.message);
+                
+                const content = data.choices[0].message.content;
+                return JSON.parse(content);
+            }
+
+            async callHuggingFace(prompt) {
+                if (!this.apiKey) throw new Error('HuggingFace API key required');
+                
+                const response = await fetch('https://api-inference.huggingface.co/models/gpt2', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${this.apiKey}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        inputs: `Create a music track description: ${prompt}\nTitle:`,
+                        parameters: { max_length: 150 }
+                    })
+                });
+
+                const data = await response.json();
+                if (data.error) throw new Error(data.error);
+                
+                return this.parseHuggingFaceResponse(data[0].generated_text, prompt);
+            }
+
+            async callAnthropic(prompt) {
+                if (!this.apiKey) throw new Error('Anthropic API key required');
+                
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': this.apiKey,
+                        'anthropic-version': '2023-06-01'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-3-haiku-20240307',
+                        max_tokens: 200,
+                        messages: [{
+                            role: 'user',
+                            content: `Generate a creative music track description based on: "${prompt}". Respond ONLY with JSON format: {"title": "...", "genre": "...", "mood": "...", "description": "..."}`
+                        }]
+                    })
+                });
+
+                const data = await response.json();
+                if (data.error) throw new Error(data.error.message);
+                
+                const content = data.content[0].text;
+                return JSON.parse(content);
+            }
+
+            parseHuggingFaceResponse(text, originalPrompt) {
+                const title = this.generateTrackTitle(originalPrompt);
+                return {
+                    title: title,
+                    genre: this.extractGenre(originalPrompt),
+                    mood: this.extractMood(originalPrompt),
+                    description: `An AI-generated track inspired by: ${originalPrompt}`
+                };
+            }
+
+            demoMode(prompt) {
+                const title = this.generateTrackTitle(prompt);
+                const genres = ['Electronic', 'Ambient', 'Synthwave', 'Lo-Fi', 'Techno', 'House'];
+                const moods = ['Energetic', 'Calm', 'Dreamy', 'Uplifting', 'Dark', 'Cosmic'];
+                
+                return {
+                    title: title,
+                    genre: genres[Math.floor(Math.random() * genres.length)],
+                    mood: moods[Math.floor(Math.random() * moods.length)],
+                    description: `A ${moods[Math.floor(Math.random() * moods.length)].toLowerCase()} ${genres[Math.floor(Math.random() * genres.length)].toLowerCase()} track that captures the essence of "${prompt}". Features layered synthesizers, atmospheric pads, and rhythmic patterns.`
+                };
+            }
+
+            generateTrackTitle(prompt) {
+                const adjectives = ['Cosmic', 'Digital', 'Neon', 'Stellar', 'Quantum', 'Electric', 'Mystic', 'Aurora', 'Crystal', 'Infinite', 'Ethereal', 'Sonic'];
+                const nouns = ['Dreams', 'Waves', 'Pulse', 'Journey', 'Symphony', 'Echoes', 'Rhythm', 'Harmony', 'Vibes', 'Flow', 'Horizon', 'Drift'];
+                
+                const words = prompt.toLowerCase().split(' ');
+                if (words.length > 0) {
+                    const keyword = words[0].charAt(0).toUpperCase() + words[0].slice(1);
+                    const randomNoun = nouns[Math.floor(Math.random() * nouns.length)];
+                    return `${keyword} ${randomNoun}`;
+                }
+                
+                const randomAdj = adjectives[Math.floor(Math.random() * adjectives.length)];
+                const randomNoun = nouns[Math.floor(Math.random() * nouns.length)];
+                return `${randomAdj} ${randomNoun}`;
+            }
+
+            extractGenre(prompt) {
+                const genres = {
+                    'dance': 'Dance', 'electronic': 'Electronic', 'edm': 'EDM',
+                    'ambient': 'Ambient', 'chill': 'Chill', 'lo-fi': 'Lo-Fi',
+                    'rock': 'Rock', 'pop': 'Pop', 'hip hop': 'Hip Hop',
+                    'classical': 'Classical', 'jazz': 'Jazz', 'techno': 'Techno'
+                };
+                
+                const lowerPrompt = prompt.toLowerCase();
+                for (const [key, value] of Object.entries(genres)) {
+                    if (lowerPrompt.includes(key)) return value;
+                }
+                return 'Electronic';
+            }
+
+            extractMood(prompt) {
+                const moods = {
+                    'happy': 'Uplifting', 'sad': 'Melancholic', 'energetic': 'Energetic',
+                    'calm': 'Calm', 'dark': 'Dark', 'upbeat': 'Uplifting',
+                    'chill': 'Relaxed', 'cosmic': 'Cosmic', 'dreamy': 'Dreamy'
+                };
+                
+                const lowerPrompt = prompt.toLowerCase();
+                for (const [key, value] of Object.entries(moods)) {
+                    if (lowerPrompt.includes(key)) return value;
+                }
+                return 'Atmospheric';
+            }
+
+            async generateTrendingTracks() {
+                if (this.provider === 'demo') {
+                    return [
+                        { title: "Neural Symphony", artist: "AI Conductor", genre: "Classical AI", reward: "2.8" },
+                        { title: "Binary Dreams", artist: "Code Composer", genre: "Electronic", reward: "2.2" },
+                        { title: "Quantum Beats", artist: "Digital Dreamer", genre: "Synthwave", reward: "2.5" }
+                    ];
+                }
+
+                try {
+                    const trackData = await this.generateMusicDescription("trending electronic music");
+                    return [
+                        { title: trackData.title, artist: "AI Producer", genre: trackData.genre, reward: (Math.random() * 1.5 + 1.5).toFixed(1) },
+                        { title: this.generateTrackTitle("cosmic"), artist: "Synth Master", genre: "Synthwave", reward: (Math.random() * 1.5 + 1.5).toFixed(1) },
+                        { title: this.generateTrackTitle("digital"), artist: "Beat Creator", genre: "EDM", reward: (Math.random() * 1.5 + 1.5).toFixed(1) }
+                    ];
+                } catch (error) {
+                    console.error('Error generating trending:', error);
+                    return this.generateTrendingTracks();
+                }
+            }
+
+            async generateSocialFeed() {
+                const fallbackPosts = [
+                    { username: "CryptoBeats", content: "Just hit a 25-beat combo on my new AI track! The rhythm generation is incredible 🎵", time: "3 minutes ago", avatar: "🎵" },
+                    { username: "NFT_Collector", content: "Minted my 5th Visualizer NFT today - got an Epic Galaxy theme! Trading anyone? 🎨", time: "7 minutes ago", avatar: "🎨" },
+                    { username: "MusicMiner_AI", content: "Generated a beautiful ambient track called 'Digital Serenity' - 89% accuracy mining! 🌟", time: "12 minutes ago", avatar: "🌟" }
+                ];
+                return fallbackPosts;
+            }
+        }
+
+        const apiManager = new AIAPIManager();
+
+        // Enhanced Simulated Blockchain with AI features
+        const SimulatedBlockchain = {
+            _state: {
+                beatBalance: 150.00,
+                stakedAmount: 0.00,
+                rewardsEarned: 0.00,
+                nfts: [],
+                generatedTracks: [],
+                achievements: [
+                    { id: 'first_steps', name: 'First Steps', desc: 'Connected wallet', unlocked: true, xp: 10 }
+                ],
+                miningStats: { 
+                    minedToday: 0, 
+                    accuracy: 0, 
+                    streak: 1, 
+                    hits: 0, 
+                    misses: 0, 
+                    maxCombo: 0,
+                    totalXP: 120,
+                    level: 1
+                },
+            },
+            
+            init() {
+                const savedState = localStorage.getItem(APP_STORAGE_KEY);
+                if (savedState) {
+                    try {
+                        this._state = { ...this._state, ...JSON.parse(savedState) };
+                    } catch (error) {
+                        console.log("Error loading saved state:", error);
+                    }
+                }
+            },
+            
+            _save() {
+                try {
+                    localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(this._state));
+                } catch (error) {
+                    console.log("Error saving state:", error);
+                }
+            },
+            
+            _simulateTx(duration = 1500) {
+                return new Promise(resolve => setTimeout(resolve, duration));
+            },
+            
+            async connect() {
+                await this._simulateTx(1000);
+                return {
+                    balance: this._state.beatBalance,
+                    staked: this._state.stakedAmount,
+                    rewards: this._state.rewardsEarned,
+                    nfts: this._state.nfts,
+                    generatedTracks: this._state.generatedTracks,
+                    achievements: this._state.achievements,
+                    miningStats: this._state.miningStats,
+                };
+            },
+            
+            async mineBeat(wasHit, currentCombo = 0) {
+                await this._simulateTx(300);
+                
+                if (wasHit) {
+                    const baseReward = currentTrack ? currentTrack.rewardMultiplier || 1 : 1;
+                    const comboMultiplier = 1 + (currentCombo * 0.1);
+                    const reward = baseReward * comboMultiplier;
+                    
+                    this._state.beatBalance += reward;
+                    this._state.miningStats.minedToday++;
+                    this._state.miningStats.hits++;
+                    this._state.miningStats.totalXP += Math.floor(reward * 5);
+                    
+                    if (currentCombo > this._state.miningStats.maxCombo) {
+                        this._state.miningStats.maxCombo = currentCombo;
+                    }
+                    
+                    const newLevel = Math.floor(this._state.miningStats.totalXP / 1000) + 1;
+                    if (newLevel > this._state.miningStats.level) {
+                        this._state.miningStats.level = newLevel;
+                        this._checkAchievements('level_up', newLevel);
+                    }
+                    
+                    if (currentCombo === 5) {
+                        this._checkAchievements('perfect_timing', currentCombo);
+                    } else if (currentCombo === 10) {
+                        this._checkAchievements('combo_master', currentCombo);
+                    }
+                    
+                    this._save();
+                    return { success: true, reward, newLevel: newLevel > this._state.miningStats.level };
+                } else {
+                    this._state.miningStats.misses++;
+                    this._save();
+                    return { success: false, reward: 0 };
+                }
+            },
+            
+            async stake(amount) {
+                await this._simulateTx();
+                if (this._state.beatBalance < amount) throw new Error("Insufficient funds");
+                this._state.beatBalance -= amount;
+                this._state.stakedAmount += amount;
+                this._save();
+                return { newBalance: this._state.beatBalance, newStaked: this._state.stakedAmount };
+            },
+            
+            async unstake(amount) {
+                await this._simulateTx();
+                if (this._state.stakedAmount < amount) throw new Error("Amount exceeds staked balance");
+                this._state.stakedAmount -= amount;
+                this._state.beatBalance += amount;
+                this._save();
+                return { newBalance: this._state.beatBalance, newStaked: this._state.stakedAmount };
+            },
+            
+            async mintNFT() {
+                const cost = 100;
+                await this._simulateTx(2500);
+                if (this._state.beatBalance < cost) throw new Error("Insufficient BEAT to mint");
+                this._state.beatBalance -= cost;
+                
+                const rarities = [
+                    { name: 'Common', chance: 0.50, icon: '🌊', themes: ['Wave', 'Pulse', 'Line'], bonus: 0.05 },
+                    { name: 'Rare', chance: 0.30, icon: '✨', themes: ['Particle', 'Glow', 'Grid'], bonus: 0.10 },
+                    { name: 'Epic', chance: 0.15, icon: '🔮', themes: ['Galaxy', 'Vortex', 'Bloom'], bonus: 0.15 },
+                    { name: 'Legendary', chance: 0.04, icon: '🔥', themes: ['Phoenix', 'Dragon', 'Aura'], bonus: 0.25 },
+                    { name: 'Mythic', chance: 0.01, icon: '🦄', themes: ['Cosmic', 'Genesis', 'Rift'], bonus: 0.50 }
+                ];
+                
+                const rand = Math.random();
+                let cumulativeChance = 0;
+                let chosenRarity = rarities[0];
+                
+                for (const rarity of rarities) {
+                    cumulativeChance += rarity.chance;
+                    if (rand <= cumulativeChance) { 
+                        chosenRarity = rarity; 
+                        break; 
+                    }
+                }
+                
+                const theme = chosenRarity.themes[Math.floor(Math.random() * chosenRarity.themes.length)];
+                const newNft = { 
+                    id: Date.now(), 
+                    name: `${chosenRarity.name} ${theme}`, 
+                    rarity: chosenRarity.name, 
+                    icon: chosenRarity.icon,
+                    miningBonus: chosenRarity.bonus
+                };
+                
+                this._state.nfts.push(newNft);
+                this._checkAchievements('first_nft', this._state.nfts.length);
+                this._save();
+                return { newNft, newBalance: this._state.beatBalance };
+            },
+            
+            async saveGeneratedTrack(trackData) {
+                this._state.generatedTracks.push({
+                    id: Date.now(),
+                    ...trackData,
+                    createdAt: new Date().toISOString()
+                });
+                this._checkAchievements('ai_creator', this._state.generatedTracks.length);
+                this._save();
+                return this._state.generatedTracks.length;
+            },
+            
+            _checkAchievements(type, value) {
+                const achievements = {
+                    level_up: { id: 'level_master', name: 'Level Master', desc: 'Reached Level 5', xp: 50, condition: v => v >= 5 },
+                    perfect_timing: { id: 'perfect_timing', name: 'Perfect Timing', desc: 'Hit 5 perfect beats in a row', xp: 25, condition: v => v >= 5 },
+                    combo_master: { id: 'combo_master', name: 'Combo Master', desc: 'Achieved 10-hit combo', xp: 50, condition: v => v >= 10 },
+                    first_nft: { id: 'collector', name: 'NFT Collector', desc: 'Minted your first NFT', xp: 30, condition: v => v >= 1 },
+                    ai_creator: { id: 'ai_creator', name: 'AI Creator', desc: 'Generated your first AI track', xp: 40, condition: v => v >= 1 }
+                };
+                
+                const achievement = achievements[type];
+                if (achievement && achievement.condition(value)) {
+                    const existing = this._state.achievements.find(a => a.id === achievement.id);
+                    if (!existing) {
+                        this._state.achievements.push({ ...achievement, unlocked: true });
+                        this._state.miningStats.totalXP += achievement.xp;
+                        setTimeout(() => showAchievement(achievement), 1000);
+                    }
+                }
+            }
+        };
+
+        // UI Functions
+        function showToast(message, duration = 3000) {
+            UIElements.toast.textContent = message;
+            UIElements.toast.classList.add('show');
+            setTimeout(() => UIElements.toast.classList.remove('show'), duration);
+        }
+
+        function showAchievement(achievement) {
+            UIElements.achievementTitle.textContent = achievement.name;
+            UIElements.achievementDesc.textContent = achievement.desc;
+            UIElements.achievementPopup.classList.add('show');
+            
+            setTimeout(() => {
+                UIElements.achievementPopup.classList.remove('show');
+            }, 4000);
+        }
+
+        function switchPage(pageId) {
+            UIElements.pages.forEach(p => p.classList.toggle('active', p.id === `page-${pageId}`));
+            UIElements.navItems.forEach(i => i.classList.toggle('active', i.dataset.page === pageId));
+            
+            if (pageId === 'discover') {
+                UIElements.navItems.forEach(i => {
+                    if (i.dataset.page === 'discover') {
+                        i.classList.remove('has-notification');
+                    }
+                });
+            }
+        }
+
+        function updateMiningStats(stats) {
+            if (UIElements.minedTodayDisplay) UIElements.minedTodayDisplay.textContent = stats.minedToday;
+            const total = stats.hits + stats.misses;
+            const accuracy = total > 0 ? Math.round((stats.hits / total) * 100) : 0;
+            if (UIElements.accuracyDisplay) UIElements.accuracyDisplay.textContent = `${accuracy}%`;
+            if (UIElements.streakDisplay) UIElements.streakDisplay.textContent = `🔥 ${stats.streak}`;
+            if (UIElements.comboDisplay) UIElements.comboDisplay.textContent = `⚡ ${stats.maxCombo}`;
+            
+            const currentLevelXP = (stats.level - 1) * 1000;
+            const nextLevelXP = stats.level * 1000;
+            const progressXP = stats.totalXP - currentLevelXP;
+            const progressPercent = (progressXP / 1000) * 100;
+            
+            if (UIElements.xpText) UIElements.xpText.textContent = `${progressXP}/1000 XP`;
+            if (UIElements.xpProgressFill) UIElements.xpProgressFill.style.width = `${progressPercent}%`;
+            if (UIElements.userLevel) UIElements.userLevel.textContent = stats.level;
+            if (UIElements.userXp) UIElements.userXp.textContent = `XP: ${progressXP}/1000`;
+        }
+
+        function renderNFTs(nfts) {
+            if (!UIElements.nftCollection) return;
+            
+            UIElements.nftCollection.innerHTML = '';
+            if (UIElements.nftCollectionSizeDisplay) {
+                UIElements.nftCollectionSizeDisplay.textContent = nfts.length;
+            }
+            
+            if (!nfts || nfts.length === 0) {
+                UIElements.nftCollection.innerHTML = '<p style="color: var(--text-muted-color); grid-column: 1 / -1; text-align: center;">No AI NFTs minted yet. Start with the Staking page!</p>';
+                return;
+            }
+            
+            nfts.forEach(nft => {
+                const el = document.createElement('div');
+                el.className = `nft-item rarity-${nft.rarity}`;
+                el.innerHTML = `
+                    <div class="icon">${nft.icon}</div>
+                    <div class="name">${nft.name}</div>
+                    <div class="rarity">${nft.rarity}</div>
+                    ${nft.miningBonus ? `<div style="font-size: 0.7rem; color: var(--success-color); margin-top: 0.25rem;">+${(nft.miningBonus * 100).toFixed(0)}% Mining</div>` : ''}
+                `;
+                UIElements.nftCollection.appendChild(el);
+            });
+        }
+
+        function setButtonLoading(button, isLoading, originalText = '') {
+            if (isLoading) {
+                button.disabled = true;
+                button.dataset.originalText = button.innerHTML;
+                button.innerHTML = `<div class="spinner"></div> Processing...`;
+            } else {
+                button.disabled = false;
+                button.innerHTML = button.dataset.originalText || originalText;
+            }
+        }
+
+        // AI Music Generation Functions
+        async function generateMusic() {
+            const prompt = UIElements.musicPrompt.value.trim();
+            if (!prompt) {
+                showToast("Please describe the music you want to create!");
+                return;
+            }
+            
+            setButtonLoading(UIElements.generateMusicBtn, true);
+            showToast("🎵 AI is composing your track...", 2000);
+            
+            try {
+                const trackData = await apiManager.generateMusicDescription(prompt);
+                handleGeneratedMusic(trackData, prompt);
+            } catch (error) {
+                showToast(`Error: ${error.message}`, 3000);
+            } finally {
+                setButtonLoading(UIElements.generateMusicBtn, false, '🎵 Generate Music with AI');
+            }
+        }
+
+        function handleGeneratedMusic(trackData, prompt) {
+            UIElements.generatedTrackTitle.textContent = `🎶 ${trackData.title}`;
+            UIElements.trackDescription.textContent = `${trackData.genre} • ${trackData.mood}\n${trackData.description}`;
+            UIElements.generatedMusicPlayer.style.display = 'block';
+            UIElements.musicPlayer.style.display = 'none';
+            
+            window.currentGeneratedTrack = {
+                title: trackData.title,
+                artist: "AI Composer",
+                genre: trackData.genre,
+                mood: trackData.mood,
+                prompt: prompt,
+                description: trackData.description,
+                rewardMultiplier: 1.5,
+                generatedAt: new Date().toISOString()
+            };
+            
+            showToast(`✅ "${trackData.title}" generated successfully!`, 3000);
+        }
+
+        function loadGeneratedTrackForMining() {
+            if (window.currentGeneratedTrack) {
+                currentTrack = window.currentGeneratedTrack;
+                UIElements.currentTrackTitle.textContent = currentTrack.title;
+                UIElements.currentTrackArtist.textContent = `by ${currentTrack.artist} • ${currentTrack.genre}`;
+                UIElements.currentAudioPlayer.style.display = 'none';
+                UIElements.visualizerText.textContent = `🎵 "${currentTrack.title}" loaded for mining`;
+                showToast(`🎵 Loaded "${currentTrack.title}" for mining!`, 2000);
+                switchPage('mine');
+            }
+        }
+
+        async function saveGeneratedTrack() {
+            if (window.currentGeneratedTrack) {
+                try {
+                    const trackCount = await SimulatedBlockchain.saveGeneratedTrack(window.currentGeneratedTrack);
+                    UIElements.tracksCreated.textContent = trackCount;
+                    showToast(`💾 Track saved to your library! (${trackCount} total)`, 2000);
+                } catch (error) {
+                    showToast("Error saving track: " + error.message, 3000);
+                }
+            }
+        }
+
+        async function refreshTrending() {
+            setButtonLoading(UIElements.refreshTrendingBtn, true);
+            showToast("🔄 Fetching AI-generated trending tracks...", 1500);
+            
+            try {
+                const tracks = await apiManager.generateTrendingTracks();
+                updateTrendingTracks(tracks);
+            } catch (error) {
+                showToast(`Error: ${error.message}`, 3000);
+            } finally {
+                setButtonLoading(UIElements.refreshTrendingBtn, false, '🔄 Refresh AI Trending');
+            }
+        }
+
+        function updateTrendingTracks(tracks) {
+            if (!UIElements.trendingTracks) return;
+            
+            UIElements.trendingTracks.innerHTML = '';
+            
+            tracks.forEach((track, index) => {
+                const trackElement = document.createElement('div');
+                trackElement.className = 'list-item';
+                trackElement.onclick = () => loadTrendingTrack(trackElement);
+                trackElement.dataset.track = `generated-${index}`;
+                
+                trackElement.innerHTML = `
+                    <div class="icon">🎧</div>
+                    <div class="info">
+                        <h3>${track.title}</h3>
+                        <p>by AI Producer "${track.artist}"</p>
+                    </div>
+                    <div class="action">+${track.reward} BEAT/mine</div>
+                `;
+                
+                UIElements.trendingTracks.appendChild(trackElement);
+            });
+            
+            showToast("✅ New AI trending tracks loaded!", 2000);
+        }
+
+        function loadTrendingTrack(element) {
+            const info = element.querySelector('.info');
+            const title = info.querySelector('h3').textContent;
+            const artist = info.querySelector('p').textContent.replace('by AI Producer "', '').replace('"', '');
+            const reward = parseFloat(element.querySelector('.action').textContent.match(/\d+\.?\d*/)[0]);
+            
+            currentTrack = {
+                title: title,
+                artist: artist,
+                rewardMultiplier: reward,
+                isAIGenerated: true
+            };
+            
+            UIElements.currentTrackTitle.textContent = title;
+            UIElements.currentTrackArtist.textContent = `by ${artist} • AI Generated`;
+            UIElements.currentAudioPlayer.style.display = 'none';
+            UIElements.visualizerText.textContent = `🎵 "${title}" loaded for mining`;
+            
+            showToast(`🎵 Loaded "${title}" for mining!`, 2000);
+            switchPage('mine');
+        }
+
+        async function refreshSocialFeed() {
+            setButtonLoading(UIElements.refreshFeedBtn, true);
+            showToast("🌐 Loading community updates...", 1500);
+            
+            try {
+                const posts = await apiManager.generateSocialFeed();
+                updateSocialFeed(posts);
+            } catch (error) {
+                showToast(`Error: ${error.message}`, 3000);
+            } finally {
+                setButtonLoading(UIElements.refreshFeedBtn, false, '🔄 Refresh Feed');
+            }
+        }
+
+        function updateSocialFeed(posts) {
+            UIElements.socialFeed.innerHTML = '';
+            
+            posts.forEach(post => {
+                const postElement = document.createElement('div');
+                postElement.className = 'social-item';
+                
+                postElement.innerHTML = `
+                    <div class="social-avatar">${post.avatar}</div>
+                    <div class="social-content">
+                        <div class="social-name">${post.username}</div>
+                        <div class="social-text">${post.content}</div>
+                        <div class="social-time">${post.time}</div>
+                    </div>
+                `;
+                
+                UIElements.socialFeed.appendChild(postElement);
+            });
+            
+            showToast("✅ Community feed updated!", 2000);
+        }
+
+        // Mining Functions
+        async function handleConnectWallet() {
+            showToast("🚀 Connecting to the AI music metaverse...", 2000);
+            setButtonLoading(UIElements.connectWalletBtn, true);
+            
+            try {
+                const walletData = await SimulatedBlockchain.connect();
+                isWalletConnected = true;
+                
+                UIElements.balanceDisplay.textContent = walletData.balance.toFixed(2);
+                UIElements.stakedAmountDisplay.textContent = walletData.staked.toFixed(2);
+                UIElements.rewardsEarnedDisplay.textContent = walletData.rewards.toFixed(2);
+                UIElements.tracksCreated.textContent = walletData.generatedTracks.length;
+                UIElements.achievementCount.textContent = `${walletData.achievements.filter(a => a.unlocked).length} of 25 achievements unlocked`;
+                
+                updateMiningStats(walletData.miningStats);
+                renderNFTs(walletData.nfts);
+                
+                document.querySelectorAll('button, input').forEach(el => el.disabled = false);
+                UIElements.mineButton.innerHTML = "🎵 Start<br>Mining";
+                UIElements.mineButton.classList.remove('mining');
+                
+                UIElements.walletOverlay.classList.remove('visible');
+                showToast("✅ Welcome to the Musicverse! Start creating and mining!", 3000);
+                
+                UIElements.navItems.forEach(i => {
+                    if (i.dataset.page === 'discover') {
+                        i.classList.add('has-notification');
+                    }
+                });
+                
+            } catch (error) {
+                showToast("Failed to connect wallet. Please try again.", 3000);
+            } finally {
+                setButtonLoading(UIElements.connectWalletBtn, false, '⚡ Connect Wallet & Enter Metaverse');
+            }
+        }
+
+        function startMiningSession() {
+            if (isMiningActive) return;
+            
+            isMiningActive = true;
+            currentCombo = 0;
+            UIElements.mineButton.textContent = "🎯 Tap!";
+            UIElements.mineButton.classList.add('mining');
+            
+            miningInterval = setInterval(() => {
+                UIElements.beatMarker.classList.remove('beat-animation');
+                void UIElements.beatMarker.offsetWidth;
+                UIElements.beatMarker.classList.add('beat-animation');
+                canTap = true;
+                
+                beatTimeout = setTimeout(async () => {
+                    if (canTap) {
+                        currentCombo = 0;
+                        await SimulatedBlockchain.mineBeat(false, currentCombo);
+                        updateMiningStats(SimulatedBlockchain._state.miningStats);
+                    }
+                    canTap = false;
+                }, 400);
+            }, 1000);
+        }
+
+        async function handleMineTap() {
+            if (!isMiningActive) {
+                startMiningSession();
+                return;
+            }
+            
+            if (canTap) {
+                clearTimeout(beatTimeout);
+                canTap = false;
+                currentCombo++;
+                
+                const result = await SimulatedBlockchain.mineBeat(true, currentCombo);
+                
+                if (result.success) {
+                    showToast(`+${result.reward.toFixed(2)} BEAT! Combo: ${currentCombo}`, 1500);
+                    UIElements.balanceDisplay.textContent = SimulatedBlockchain._state.beatBalance.toFixed(2);
+                    updateMiningStats(SimulatedBlockchain._state.miningStats);
+                    
+                    if (result.newLevel) {
+                        showToast(`🎉 Level Up! You're now Level ${SimulatedBlockchain._state.miningStats.level}!`, 4000);
+                    }
+                }
+                
+                if (currentCombo > maxCombo) {
+                    maxCombo = currentCombo;
+                    UIElements.comboDisplay.textContent = `⚡ ${maxCombo}`;
+                }
+            }
+        }
+
+        // Staking Functions
+        async function handleStake() {
+            const amount = parseFloat(UIElements.stakeInput.value);
+            if (isNaN(amount) || amount <= 0) { 
+                showToast("Please enter a valid amount to stake"); 
+                return; 
+            }
+            
+            setButtonLoading(UIElements.stakeButton, true);
+            
+            try {
+                showToast("🔒 Submitting stake transaction to smart contract...");
+                const { newBalance, newStaked } = await SimulatedBlockchain.stake(amount);
+                UIElements.balanceDisplay.textContent = newBalance.toFixed(2);
+                UIElements.stakedAmountDisplay.textContent = newStaked.toFixed(2);
+                UIElements.stakeInput.value = '';
+                showToast(`✅ Successfully staked ${amount} BEAT!`);
+            } catch (error) {
+                showToast(`❌ Error: ${error.message}`);
+            } finally {
+                setButtonLoading(UIElements.stakeButton, false, '🔒 Stake');
+            }
+        }
+
+        async function handleUnstake() {
+            const amount = parseFloat(UIElements.stakeInput.value);
+            if (isNaN(amount) || amount <= 0) { 
+                showToast("Please enter a valid amount to unstake"); 
+                return; 
+            }
+            
+            setButtonLoading(UIElements.unstakeButton, true);
+            
+            try {
+                showToast("🔓 Submitting unstake transaction...");
+                const { newBalance, newStaked } = await SimulatedBlockchain.unstake(amount);
+                UIElements.balanceDisplay.textContent = newBalance.toFixed(2);
+                UIElements.stakedAmountDisplay.textContent = newStaked.toFixed(2);
+                UIElements.stakeInput.value = '';
+                showToast(`✅ Successfully unstaked ${amount} BEAT!`);
+            } catch (error) {
+                showToast(`❌ Error: ${error.message}`);
+            } finally {
+                setButtonLoading(UIElements.unstakeButton, false, '🔓 Unstake');
+            }
+        }
+
+        async function handleMintNFT() {
+            setButtonLoading(UIElements.mintNftButton, true);
+            
+            try {
+                showToast("🎨 Minting AI Visualizer NFT on blockchain...");
+                const { newNft, newBalance } = await SimulatedBlockchain.mintNFT();
+                UIElements.balanceDisplay.textContent = newBalance.toFixed(2);
+                renderNFTs(SimulatedBlockchain._state.nfts);
+                showToast(`🎉 Minted a ${newNft.rarity} ${newNft.name}! +${(newNft.miningBonus * 100).toFixed(0)}% mining bonus!`, 4000);
+            } catch (error) {
+                showToast(`❌ Error: ${error.message}`);
+            } finally {
+                setButtonLoading(UIElements.mintNftButton, false, '🎨 Mint AI NFT (100 BEAT)');
+            }
+        }
+
+        async function joinConcert() {
+            showToast("🎭 Joining live AI concert...", 2000);
+            
+            setTimeout(() => {
+                showToast("🎪 Welcome to the AI Symphony! Music is being generated in real-time based on community input!", 4000);
+                
+                setTimeout(() => {
+                    showToast("🎵 The AI is now composing based on your preferences...", 3000);
+                }, 3000);
+                
+                setTimeout(() => {
+                    showToast("🏆 Concert complete! You earned 10 BEAT for participation!", 3000);
+                    SimulatedBlockchain._state.beatBalance += 10;
+                    UIElements.balanceDisplay.textContent = SimulatedBlockchain._state.beatBalance.toFixed(2);
+                    SimulatedBlockchain._save();
+                }, 8000);
+            }, 2000);
+        }
+
+        function showEasterEgg() {
+            showToast("🎵 Welcome to the future of music! AI + Blockchain = Magic ✨", 3000);
+        }
+
+        // Visualizer
+        const canvas = document.getElementById('visualizerCanvas');
+        const ctx = canvas.getContext('2d');
+        let animationId;
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        function animateVisualizer() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const time = Date.now() * 0.001;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, canvas.width / 2);
+            gradient.addColorStop(0, 'rgba(77, 128, 228, 0.3)');
+            gradient.addColorStop(0.5, 'rgba(135, 206, 235, 0.2)');
+            gradient.addColorStop(1, 'rgba(13, 12, 29, 0.8)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            for (let layer = 0; layer < 3; layer++) {
+                ctx.beginPath();
+                ctx.strokeStyle = `rgba(${77 + layer * 20}, ${128 + layer * 30}, ${228 + layer * 10}, ${0.8 - layer * 0.2})`;
+                ctx.lineWidth = 2 + layer;
+                
+                for (let x = 0; x < canvas.width; x += 3) {
+                    const frequency = 0.01 + layer * 0.005;
+                    const amplitude = 30 + layer * 15;
+                    const offset = layer * Math.PI / 3;
+                    const y = centerY + Math.sin(x * frequency + time + offset) * amplitude * (isMiningActive ? 1.5 : 1);
+                    
+                    if (x === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+            }
+            
+            if (isMiningActive) {
+                for (let i = 0; i < 20; i++) {
+                    const x = centerX + Math.cos(time + i) * (50 + i * 5);
+                    const y = centerY + Math.sin(time * 0.7 + i) * (30 + i * 3);
+                    const size = 2 + Math.sin(time * 2 + i) * 1;
+                    
+                    ctx.beginPath();
+                    ctx.fillStyle = `rgba(135, 206, 235, ${0.8 - i * 0.03})`;
+                    ctx.arc(x, y, size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            animationId = requestAnimationFrame(animateVisualizer);
+        }
+
+        // Event Listeners
+        UIElements.navItems.forEach(item => {
+            item.addEventListener('click', () => switchPage(item.dataset.page));
+        });
+
+        UIElements.connectWalletBtn.addEventListener('click', handleConnectWallet);
+        UIElements.balanceDisplayContainer.addEventListener('click', () => {
+            if (!isWalletConnected) UIElements.walletOverlay.classList.add('visible');
+        });
+
+        UIElements.mineButton.addEventListener('click', handleMineTap);
+        UIElements.stakeButton.addEventListener('click', handleStake);
+        UIElements.unstakeButton.addEventListener('click', handleUnstake);
+        UIElements.mintNftButton.addEventListener('click', handleMintNFT);
+
+        UIElements.apiProvider.addEventListener('change', (e) => {
+            apiManager.setProvider(e.target.value);
+            showToast(`Switched to ${e.target.value === 'demo' ? 'Demo Mode' : e.target.value}`, 2000);
+        });
+
+        UIElements.apiKey.addEventListener('change', (e) => {
+            apiManager.setApiKey(e.target.value);
+            if (e.target.value) {
+                showToast('API key saved locally', 2000);
+            }
+        });
+
+        UIElements.generateMusicBtn.addEventListener('click', generateMusic);
+        UIElements.loadToMineBtn.addEventListener('click', loadGeneratedTrackForMining);
+        UIElements.saveTrackBtn.addEventListener('click', saveGeneratedTrack);
+        UIElements.refreshTrendingBtn.addEventListener('click', refreshTrending);
+        UIElements.joinConcertBtn.addEventListener('click', joinConcert);
+        UIElements.refreshFeedBtn.addEventListener('click', refreshSocialFeed);
+
+        // Initialize App
+        window.addEventListener('load', () => {
+            SimulatedBlockchain.init();
+            UIElements.walletOverlay.classList.add('visible');
+            
+            // Load saved API settings
+            UIElements.apiProvider.value = apiManager.provider;
+            UIElements.apiKey.value = apiManager.apiKey;
+            
+            resizeCanvas();
+            animateVisualizer();
+            
+            setTimeout(() => {
+                const posts = [
+                    { username: "CryptoBeats", content: "Just hit a 25-beat combo on my new AI track! The rhythm generation is incredible 🎵", time: "3 minutes ago", avatar: "🎵" },
+                    { username: "NFT_Collector", content: "Minted my 5th Visualizer NFT today - got an Epic Galaxy theme! Trading anyone? 🎨", time: "7 minutes ago", avatar: "🎨" },
+                    { username: "MusicMiner_AI", content: "Generated a beautiful ambient track called 'Digital Serenity' - 89% accuracy mining! 🌟", time: "12 minutes ago", avatar: "🌟" }
+                ];
+                updateSocialFeed(posts);
+            }, 1000);
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        window.addEventListener('beforeunload', () => {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            if (miningInterval) {
+                clearInterval(miningInterval);
+            }
+            if (beatTimeout) {
+                clearTimeout(beatTimeout);
+            }
+        });
+    </script>
+</body>
+</html>

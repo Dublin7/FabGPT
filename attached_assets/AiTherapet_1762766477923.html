@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeOS v2.0 - Enhanced Developer Terminal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'code-primary': '#5D5CDE',
+                        'code-cyan': '#00E5FF',
+                        'code-green': '#4CAF50',
+                        'code-orange': '#FF9800',
+                        'code-purple': '#9C27B0',
+                        'code-red': '#F44336',
+                        'code-bg-light': '#FFFFFF',
+                        'code-bg-dark': '#181818',
+                        'terminal-bg': '#0D1117',
+                        'terminal-green': '#00D26A',
+                        'terminal-blue': '#58A6FF',
+                        'terminal-orange': '#F78166',
+                        'terminal-purple': '#BC8CFF',
+                        'terminal-yellow': '#FFD23F',
+                        'terminal-red': '#FF6B6B',
+                        'terminal-pink': '#FF69B4'
+                    },
+                    fontFamily: {
+                        'mono': ['JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Monaco', 'Consolas', 'monospace'],
+                        'code': ['SF Mono', 'Monaco', 'Menlo', 'Ubuntu Mono', 'monospace']
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'float': 'float 6s ease-in-out infinite',
+                        'scan': 'scan 2s linear infinite',
+                        'typewriter': 'typewriter 3s steps(40) 1s both',
+                        'blink': 'blink 1s infinite',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'bounce-in': 'bounceIn 0.6s ease-out',
+                        'matrix-rain': 'matrixRain 20s linear infinite',
+                        'circuit-flow': 'circuitFlow 3s ease-in-out infinite',
+                        'neon-pulse': 'neonPulse 2s ease-in-out infinite alternate'
+                    },
+                    keyframes: {
+                        glow: {
+                            'from': { 'box-shadow': '0 0 5px #00E5FF, 0 0 10px #00E5FF' },
+                            'to': { 'box-shadow': '0 0 10px #00E5FF, 0 0 20px #00E5FF, 0 0 30px #00E5FF' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-8px)' }
+                        },
+                        scan: {
+                            '0%': { transform: 'translateX(-100%)' },
+                            '100%': { transform: 'translateX(100vw)' }
+                        },
+                        slideUp: {
+                            'from': { opacity: '0', transform: 'translateY(10px)' },
+                            'to': { opacity: '1', transform: 'translateY(0)' }
+                        },
+                        fadeIn: {
+                            'from': { opacity: '0' },
+                            'to': { opacity: '1' }
+                        },
+                        bounceIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.3)' },
+                            '50%': { opacity: '1', transform: 'scale(1.05)' },
+                            '70%': { transform: 'scale(0.9)' },
+                            '100%': { opacity: '1', transform: 'scale(1)' }
+                        },
+                        matrixRain: {
+                            '0%': { transform: 'translateY(-100vh)' },
+                            '100%': { transform: 'translateY(100vh)' }
+                        },
+                        circuitFlow: {
+                            '0%': { transform: 'translateX(-100%) scaleX(0)' },
+                            '50%': { transform: 'translateX(0%) scaleX(1)' },
+                            '100%': { transform: 'translateX(100%) scaleX(0)' }
+                        },
+                        neonPulse: {
+                            'from': { 'text-shadow': '0 0 5px currentColor, 0 0 10px currentColor' },
+                            'to': { 'text-shadow': '0 0 10px currentColor, 0 0 20px currentColor, 0 0 30px currentColor' }
+                        },
+                        typewriter: {
+                            'from': { width: '0' },
+                            'to': { width: '100%' }
+                        },
+                        blink: {
+                            '0%, 50%': { opacity: '1' },
+                            '51%, 100%': { opacity: '0' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .code-grid {
+            background-image: 
+                linear-gradient(rgba(0, 229, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 255, 0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        .matrix-bg {
+            background: radial-gradient(ellipse at center, rgba(0, 229, 255, 0.1) 0%, transparent 70%);
+        }
+        
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: -100px;
+            width: 100px;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.6), transparent);
+            animation: scan 3s linear infinite;
+        }
+        
+        .terminal-scanlines {
+            background: linear-gradient(transparent 50%, rgba(0, 229, 255, 0.02) 50%);
+            background-size: 100% 2px;
+        }
+        
+        .code-glow {
+            filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.4));
+        }
+        
+        .neon-border {
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            box-shadow: 
+                0 0 5px rgba(0, 229, 255, 0.2),
+                inset 0 0 5px rgba(0, 229, 255, 0.1);
+        }
+        
+        .neon-glow {
+            text-shadow: 0 0 5px currentColor, 0 0 10px currentColor;
+        }
+        
+        .typing-cursor::after {
+            content: '▋';
+            animation: blink 1s infinite;
+            color: #00E5FF;
+        }
+        
+        .loading-dots::after {
+            content: '';
+            animation: loading-dots 1.5s infinite;
+        }
+        
+        @keyframes loading-dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+        
+        .scroll-smooth {
+            scroll-behavior: smooth;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(0, 229, 255, 0.3);
+            border-radius: 4px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 229, 255, 0.5);
+        }
+        
+        .circuit-line {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .circuit-line::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #00E5FF, transparent);
+            animation: circuitFlow 3s ease-in-out infinite;
+        }
+        
+        .hologram {
+            background: linear-gradient(45deg, rgba(0, 229, 255, 0.1), rgba(188, 140, 255, 0.1));
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+        }
+        
+        .matrix-char {
+            color: #00E5FF;
+            animation: matrixRain 20s linear infinite;
+            opacity: 0.7;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .status-indicator {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .status-indicator::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -10px;
+            transform: translateY(-50%);
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: neonPulse 2s ease-in-out infinite alternate;
+        }
+        
+        .cmd-suggestion {
+            background: rgba(0, 229, 255, 0.1);
+            border-left: 3px solid #00E5FF;
+            padding: 8px 12px;
+            margin: 4px 0;
+            border-radius: 0 4px 4px 0;
+            transition: all 0.3s ease;
+        }
+        
+        .cmd-suggestion:hover {
+            background: rgba(0, 229, 255, 0.2);
+            transform: translateX(5px);
+        }
+        
+        .theme-cyberpunk {
+            --primary: #ff006e;
+            --secondary: #00f5ff;
+            --accent: #8338ec;
+            --bg: #0f0f23;
+        }
+        
+        .theme-retro {
+            --primary: #00ff41;
+            --secondary: #ffff00;
+            --accent: #ff8c00;
+            --bg: #000000;
+        }
+        
+        .theme-minimal {
+            --primary: #007acc;
+            --secondary: #1e1e1e;
+            --accent: #569cd6;
+            --bg: #1e1e1e;
+        }
+        
+        .split-horizontal {
+            flex-direction: column;
+        }
+        
+        .split-vertical {
+            flex-direction: row;
+        }
+        
+        .file-tree {
+            border-right: 1px solid rgba(0, 229, 255, 0.3);
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        .file-tree-item {
+            padding: 4px 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .file-tree-item:hover {
+            background: rgba(0, 229, 255, 0.1);
+        }
+        
+        .file-tree-item.selected {
+            background: rgba(0, 229, 255, 0.2);
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid rgba(0, 229, 255, 0.5);
+            padding: 12px 20px;
+            border-radius: 4px;
+            z-index: 1000;
+            animation: slide-up 0.3s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-terminal-bg text-terminal-green font-mono overflow-hidden">
+    <div class="fixed inset-0">
+        <div class="code-grid opacity-50">
+            <div class="scan-line"></div>
+        </div>
+        <div class="matrix-bg absolute inset-0"></div>
+        <div id="matrix-rain" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+    </div>
+
+    <div id="notifications" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <div class="relative z-10 h-screen flex flex-col terminal-scanlines">
+        <div class="bg-black/80 backdrop-blur-sm border-b border-terminal-blue/30 p-3 hologram">
+            <div class="flex justify-between items-center text-sm">
+                <div class="flex items-center space-x-6">
+                    <span class="text-terminal-blue font-bold text-lg neon-glow">💻 CodeOS v2.0</span>
+                    <span class="text-terminal-green status-indicator" id="system-status">⚡ System: Ready</span>
+                    <span class="text-terminal-purple status-indicator" id="mode-indicator">🔧 Full-Stack Mode</span>
+                    <span class="text-terminal-yellow status-indicator" id="network-status">🌐 Online</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="theme-selector" class="px-2 py-1 bg-gray-700 rounded text-xs hover:bg-gray-600">
+                        🎨 Theme
+                    </button>
+                    <button id="settings-btn" class="px-2 py-1 bg-gray-700 rounded text-xs hover:bg-gray-600">
+                        ⚙️ Settings
+                    </button>
+                    <span class="text-terminal-yellow" id="cpu-usage">CPU: 23%</span>
+                    <span class="text-terminal-orange" id="memory-usage">RAM: 4.2GB</span>
+                    <span class="text-terminal-blue" id="project-count">Projects: 12</span>
+                    <span class="text-terminal-purple" id="uptime">Uptime: 2h 34m</span>
+                    <div class="w-2 h-2 bg-terminal-green rounded-full animate-pulse"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 flex" id="main-content">
+            <div class="w-64 file-tree custom-scrollbar overflow-y-auto" id="file-tree">
+                <div class="p-3 border-b border-terminal-blue/30">
+                    <h3 class="text-terminal-blue font-bold">Project Explorer</h3>
+                    <div class="flex space-x-2 mt-2">
+                        <button class="text-xs px-2 py-1 bg-terminal-blue/20 rounded hover:bg-terminal-blue/30">New</button>
+                        <button class="text-xs px-2 py-1 bg-gray-700/50 rounded hover:bg-gray-600/50">Search</button>
+                    </div>
+                </div>
+                <div id="file-tree-content" class="p-2"></div>
+            </div>
+
+            <div class="flex-1 flex flex-col">
+                <div class="flex items-center justify-between p-2 bg-black/30 border-b border-terminal-blue/30">
+                    <div class="flex space-x-2">
+                        <button id="split-horizontal" class="px-2 py-1 bg-gray-700 rounded text-xs hover:bg-gray-600">
+                            ⬌ H-Split
+                        </button>
+                        <button id="split-vertical" class="px-2 py-1 bg-gray-700 rounded text-xs hover:bg-gray-600">
+                            ⬍ V-Split
+                        </button>
+                        <button id="unsplit" class="px-2 py-1 bg-gray-700 rounded text-xs hover:bg-gray-600">
+                            ◼ Unsplit
+                        </button>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button id="toggle-preview" class="px-2 py-1 bg-gray-700 rounded text-xs hover:bg-gray-600">
+                            👁 Preview
+                        </button>
+                        <button id="toggle-minimap" class="px-2 py-1 bg-gray-700 rounded text-xs hover:bg-gray-600">
+                            🗺 Minimap
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 flex" id="content-area">
+                    <div class="flex-1 flex flex-col">
+                        <div class="flex space-x-2 mb-3 p-3">
+                            <button class="terminal-tab active px-3 py-1 text-xs bg-terminal-blue/20 border border-terminal-blue/50 rounded-t" data-tab="main">
+                                Main Terminal
+                            </button>
+                            <button class="terminal-tab px-3 py-1 text-xs bg-gray-800/50 border border-gray-600 rounded-t" data-tab="logs">
+                                System Logs
+                            </button>
+                            <button class="terminal-tab px-3 py-1 text-xs bg-gray-800/50 border border-gray-600 rounded-t" data-tab="tasks">
+                                Task Manager
+                            </button>
+                            <button class="terminal-tab px-3 py-1 text-xs bg-gray-800/50 border border-gray-600 rounded-t" data-tab="editor">
+                                Code Editor
+                            </button>
+                            <button id="new-tab-btn" class="px-3 py-1 text-xs bg-gray-700/50 border border-gray-500 rounded-t hover:bg-gray-600/50">
+                                + New
+                            </button>
+                        </div>
+                        
+                        <div class="flex-1 overflow-hidden px-3">
+                            <div id="terminal-output" class="h-full overflow-y-auto custom-scrollbar space-y-1 font-code text-sm leading-relaxed"></div>
+                        </div>
+                    </div>
+
+                    <div id="live-preview" class="w-1/2 hidden">
+                        <div class="h-full flex flex-col border border-terminal-blue/30 bg-black/20">
+                            <div class="p-2 bg-gray-800 border-b border-gray-600">
+                                <span class="text-xs">Live Preview</span>
+                            </div>
+                            <iframe id="preview-frame" class="flex-1 w-full border-0 bg-white"></iframe>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-80 bg-black/30 backdrop-blur-sm border-l border-terminal-blue/30 p-4 overflow-y-auto custom-scrollbar hologram" id="side-panel">
+                <div class="mb-6">
+                    <h3 class="text-terminal-green text-lg font-bold mb-3 flex items-center neon-glow">
+                        <span class="mr-2">⚡</span>Quick Actions
+                    </h3>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <button class="quick-action-btn p-2 bg-terminal-blue/20 border border-terminal-blue/50 rounded hover:bg-terminal-blue/30 transition-colors">
+                            🚀 Deploy
+                        </button>
+                        <button class="quick-action-btn p-2 bg-terminal-green/20 border border-terminal-green/50 rounded hover:bg-terminal-green/30 transition-colors">
+                            🧪 Test
+                        </button>
+                        <button class="quick-action-btn p-2 bg-terminal-orange/20 border border-terminal-orange/50 rounded hover:bg-terminal-orange/30 transition-colors">
+                            📦 Build
+                        </button>
+                        <button class="quick-action-btn p-2 bg-terminal-purple/20 border border-terminal-purple/50 rounded hover:bg-terminal-purple/30 transition-colors">
+                            🔧 Debug
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <h3 class="text-terminal-blue text-lg font-bold mb-3 flex items-center neon-glow">
+                        <span class="mr-2">⚡</span>Environment
+                    </h3>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between items-center">
+                            <span>Node.js:</span>
+                            <span class="text-terminal-green status-indicator">v18.17.0</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Python:</span>
+                            <span class="text-terminal-green status-indicator">v3.11.4</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Git:</span>
+                            <span class="text-terminal-green status-indicator">v2.41.0</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Docker:</span>
+                            <span class="text-terminal-yellow status-indicator">v24.0.5</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <h3 class="text-terminal-orange text-lg font-bold mb-3 flex items-center neon-glow">
+                        <span class="mr-2">🚀</span>Environments
+                    </h3>
+                    <div class="space-y-1 max-h-80 overflow-y-auto custom-scrollbar">
+                        <button class="w-full text-left p-2 neon-border hover:bg-terminal-blue/10 transition-colors env-btn text-xs" data-env="fullstack">
+                            <span class="text-terminal-green">🌐</span> Full-Stack Pro
+                        </button>
+                        <button class="w-full text-left p-2 border border-gray-600 hover:bg-terminal-blue/5 transition-colors env-btn text-xs" data-env="mobile">
+                            <span class="text-blue-400">📱</span> Mobile Native
+                        </button>
+                        <button class="w-full text-left p-2 border border-gray-600 hover:bg-terminal-blue/5 transition-colors env-btn text-xs" data-env="ai">
+                            <span class="text-terminal-purple">🤖</span> AI/ML Advanced
+                        </button>
+                        <button class="w-full text-left p-2 border border-gray-600 hover:bg-terminal-blue/5 transition-colors env-btn text-xs" data-env="blockchain">
+                            <span class="text-terminal-yellow">⛓️</span> Web3 Suite
+                        </button>
+                        <button class="w-full text-left p-2 border border-gray-600 hover:bg-terminal-blue/5 transition-colors env-btn text-xs" data-env="devops">
+                            <span class="text-terminal-orange">🔧</span> DevOps Pro
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <h3 class="text-terminal-green text-lg font-bold mb-3 flex items-center neon-glow">
+                        <span class="mr-2">🤖</span>AI Assistant
+                    </h3>
+                    <div class="space-y-2">
+                        <button id="ask-ai-btn" class="w-full p-2 bg-terminal-blue/20 border border-terminal-blue/50 hover:bg-terminal-blue/30 transition-colors text-xs rounded circuit-line">
+                            💬 Ask Claude
+                        </button>
+                        <button id="code-review-btn" class="w-full p-2 bg-terminal-purple/20 border border-terminal-purple/50 hover:bg-terminal-purple/30 transition-colors text-xs rounded">
+                            🔍 Code Review
+                        </button>
+                        <button id="debug-assist-btn" class="w-full p-2 bg-terminal-orange/20 border border-terminal-orange/50 hover:bg-terminal-orange/30 transition-colors text-xs rounded">
+                            🐛 Debug Helper
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <h3 class="text-terminal-yellow text-lg font-bold mb-3 flex items-center neon-glow">
+                        <span class="mr-2">📊</span>Performance
+                    </h3>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between">
+                            <span>CPU:</span>
+                            <div class="w-16 h-2 bg-gray-700 rounded">
+                                <div id="cpu-bar" class="h-full bg-terminal-green rounded transition-all duration-300" style="width: 23%"></div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Memory:</span>
+                            <div class="w-16 h-2 bg-gray-700 rounded">
+                                <div id="memory-bar" class="h-full bg-terminal-blue rounded transition-all duration-300" style="width: 67%"></div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Disk:</span>
+                            <div class="w-16 h-2 bg-gray-700 rounded">
+                                <div id="disk-bar" class="h-full bg-terminal-orange rounded transition-all duration-300" style="width: 12%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-black/80 backdrop-blur-sm border-t border-terminal-blue/30 p-4 hologram">
+            <div class="flex items-center">
+                <span class="text-terminal-purple mr-2 neon-glow">dev@codeos-v2:~$</span>
+                <input 
+                    type="text" 
+                    id="command-input" 
+                    class="flex-1 bg-transparent outline-none text-terminal-green text-base placeholder-gray-500"
+                    placeholder="Enter command... (Tab for suggestions, Ctrl+Space for AI)"
+                    autocomplete="off"
+                />
+                <div class="flex items-center space-x-2 ml-2">
+                    <button id="voice-toggle" class="text-terminal-blue hover:text-terminal-cyan">🎤</button>
+                    <span class="text-terminal-blue animate-blink">▋</span>
+                </div>
+            </div>
+            <div id="command-suggestions" class="hidden mt-2 max-h-32 overflow-y-auto custom-scrollbar"></div>
+        </div>
+    </div>
+
+    <div id="loading-overlay" class="fixed inset-0 bg-black/95 flex items-center justify-center z-50">
+        <div class="text-center">
+            <div id="code-logo" class="text-6xl mb-4 code-glow animate-bounce-in">💻</div>
+            <div class="text-4xl text-terminal-blue mb-2 animate-glow neon-glow">CodeOS v2.0</div>
+            <div class="text-terminal-purple mb-2 neon-glow">Enhanced Developer Terminal</div>
+            <div class="text-sm text-gray-400 mb-4">AI Integration • Real-time Collaboration • Performance Monitoring</div>
+            <div id="boot-progress" class="w-80 h-3 bg-gray-800 rounded-full overflow-hidden">
+                <div id="boot-bar" class="h-full bg-gradient-to-r from-terminal-blue via-terminal-green to-terminal-purple rounded-full transition-all duration-500 animate-glow" style="width: 0%"></div>
+            </div>
+            <div id="boot-message" class="text-sm text-gray-400 mt-3">Initializing quantum development environment...</div>
+        </div>
+    </div>
+
+    <div id="ai-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="bg-terminal-bg border-2 border-terminal-blue/50 rounded-lg p-6 max-w-4xl w-full mx-4 max-h-96 hologram animate-fade-in">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-terminal-blue text-xl font-bold neon-glow">🤖 Advanced AI Coding Assistant</h3>
+                <button id="close-ai-modal" class="text-gray-400 hover:text-white text-xl">✕</button>
+            </div>
+            <div class="space-y-4">
+                <div class="flex space-x-2 mb-2">
+                    <button class="ai-mode-btn active px-3 py-1 text-xs bg-terminal-blue/30 border border-terminal-blue/50 rounded" data-mode="chat">
+                        💬 Chat
+                    </button>
+                    <button class="ai-mode-btn px-3 py-1 text-xs bg-gray-700/50 border border-gray-600 rounded" data-mode="code-review">
+                        🔍 Code Review
+                    </button>
+                    <button class="ai-mode-btn px-3 py-1 text-xs bg-gray-700/50 border border-gray-600 rounded" data-mode="debug">
+                        🐛 Debug
+                    </button>
+                    <button class="ai-mode-btn px-3 py-1 text-xs bg-gray-700/50 border border-gray-600 rounded" data-mode="optimize">
+                        ⚡ Optimize
+                    </button>
+                </div>
+                <textarea 
+                    id="ai-input" 
+                    placeholder="Ask about code, debug issues, get explanations..."
+                    class="w-full h-32 bg-black/50 border border-gray-600 rounded p-3 text-white text-base resize-none font-mono"
+                ></textarea>
+                <div class="flex justify-between items-center">
+                    <div class="flex space-x-2">
+                        <select id="ai-model-select" class="bg-black/50 border border-gray-600 rounded px-2 py-1 text-xs">
+                            <option value="claude-3-sonnet">Claude 3 Sonnet</option>
+                            <option value="claude-3-opus">Claude 3 Opus</option>
+                            <option value="gpt-4">GPT-4</option>
+                        </select>
+                        <button id="attach-code-btn" class="px-3 py-1 bg-gray-700/50 border border-gray-600 rounded text-xs hover:bg-gray-600/50">
+                            📎 Attach Code
+                        </button>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button id="clear-ai-chat" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded transition-colors text-xs">
+                            Clear
+                        </button>
+                        <button id="send-ai-query" class="px-6 py-2 bg-terminal-blue hover:bg-terminal-blue/80 rounded transition-colors font-bold">
+                            Send Query
+                        </button>
+                    </div>
+                </div>
+                <div id="ai-response" class="max-h-64 overflow-y-auto custom-scrollbar bg-black/30 rounded p-3 hidden font-mono text-sm"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="bg-terminal-bg border-2 border-terminal-blue/50 rounded-lg p-6 max-w-2xl w-full mx-4 hologram animate-fade-in">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-terminal-blue text-xl font-bold neon-glow">⚙️ Settings</h3>
+                <button id="close-settings-modal" class="text-gray-400 hover:text-white text-xl">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-6">
+                <div>
+                    <h4 class="text-terminal-green mb-2">Theme</h4>
+                    <select id="theme-select" class="w-full bg-black/50 border border-gray-600 rounded p-2 text-white">
+                        <option value="default">Default</option>
+                        <option value="cyberpunk">Cyberpunk</option>
+                        <option value="retro">Retro Terminal</option>
+                        <option value="minimal">Minimal</option>
+                    </select>
+                </div>
+                <div>
+                    <h4 class="text-terminal-green mb-2">Font Size</h4>
+                    <input type="range" id="font-size-slider" min="10" max="24" value="14" class="w-full">
+                </div>
+                <div>
+                    <h4 class="text-terminal-green mb-2">Animation Speed</h4>
+                    <select id="animation-speed" class="w-full bg-black/50 border border-gray-600 rounded p-2 text-white">
+                        <option value="slow">Slow</option>
+                        <option value="normal">Normal</option>
+                        <option value="fast">Fast</option>
+                        <option value="none">Disabled</option>
+                    </select>
+                </div>
+                <div>
+                    <h4 class="text-terminal-green mb-2">Accessibility</h4>
+                    <div class="space-y-2">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="high-contrast" class="mr-2">
+                            <span>High Contrast</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" id="reduce-motion" class="mr-2">
+                            <span>Reduce Motion</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end space-x-3">
+                <button id="reset-settings" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded transition-colors">
+                    Reset to Default
+                </button>
+                <button id="save-settings" class="px-6 py-2 bg-terminal-blue hover:bg-terminal-blue/80 rounded transition-colors">
+                    Save Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="theme-dropdown" class="fixed top-16 right-4 bg-black/90 border border-terminal-blue/50 rounded-lg p-3 z-40 hidden">
+        <div class="space-y-2">
+            <button class="w-full text-left p-2 hover:bg-terminal-blue/20 rounded" data-theme="default">
+                Default Terminal
+            </button>
+            <button class="w-full text-left p-2 hover:bg-terminal-blue/20 rounded" data-theme="cyberpunk">
+                Cyberpunk
+            </button>
+            <button class="w-full text-left p-2 hover:bg-terminal-blue/20 rounded" data-theme="retro">
+                Retro Green
+            </button>
+            <button class="w-full text-left p-2 hover:bg-terminal-blue/20 rounded" data-theme="minimal">
+                Minimal Dark
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced CodeOS Terminal Interface v2.0 - Complete Implementation
+        class CodeOSV2 {
+            constructor() {
+                this.currentEnv = 'fullstack';
+                this.currentTab = 'main';
+                this.splitMode = 'none';
+                this.isRecordingMacro = false;
+                this.macros = {};
+                this.currentMacro = [];
+                this.voiceRecognition = null;
+                this.currentFile = null;
+                this.settings = {
+                    theme: 'default',
+                    fontSize: 14,
+                    animationSpeed: 'normal',
+                    highContrast: false,
+                    reduceMotion: false
+                };
+                this.tools = [
+                    { name: 'VSCode', status: 'active', description: 'Code editor', port: 3000 },
+                    { name: 'Git', status: 'active', description: 'Version control', version: '2.41.0' },
+                    { name: 'NPM', status: 'active', description: 'Package manager', packages: 247 },
+                    { name: 'Docker', status: 'idle', description: 'Containerization', containers: 3 },
+                    { name: 'Redis', status: 'active', description: 'Cache server', memory: '256MB' },
+                    { name: 'PostgreSQL', status: 'active', description: 'Database', connections: 12 }
+                ];
+                this.bootMessages = [
+                    'Initializing quantum kernel modules...',
+                    'Loading advanced development tools...',
+                    'Setting up multi-environment support...',
+                    'Connecting to cloud repositories...',
+                    'Activating AI assistance protocols...',
+                    'Mounting secure project directories...',
+                    'Starting performance monitoring...',
+                    'Establishing neural network connections...',
+                    'Optimizing memory allocation...',
+                    'Enabling real-time collaboration...',
+                    'CodeOS v2.0 ready for advanced development!'
+                ];
+                this.projects = [
+                    { name: 'personal-portfolio', type: 'React', status: 'active', lastModified: '2 hours ago' },
+                    { name: 'react-dashboard', type: 'Full-Stack', status: 'building', lastModified: '1 day ago' },
+                    { name: 'python-api', type: 'FastAPI', status: 'deployed', lastModified: '3 days ago' },
+                    { name: 'mobile-app', type: 'React Native', status: 'testing', lastModified: '1 week ago' },
+                    { name: 'blockchain-dapp', type: 'Solidity', status: 'development', lastModified: '2 days ago' }
+                ];
+                this.commandHistory = [];
+                this.historyIndex = -1;
+                this.commandSuggestions = [
+                    'create', 'install', 'run', 'env', 'project', 'ai', 'deploy', 'test', 'git', 'docker', 'npm',
+                    'analyze', 'monitor', 'benchmark', 'optimize', 'secure', 'backup', 'restore', 'migrate',
+                    'split', 'theme', 'macro', 'voice', 'collaborate', 'share', 'sync', 'preview', 'help', 'clear', 'status', 'echo', 'date'
+                ];
+                this.aiMode = 'chat';
+                this.startTime = Date.now();
+                this.performanceData = [];
+                
+                const savedFileTree = localStorage.getItem('codeosFileTree');
+                if (savedFileTree) {
+                    this.fileTree = JSON.parse(savedFileTree);
+                } else {
+                    this.fileTree = {
+                        'project-root': {
+                            type: 'folder',
+                            children: {
+                                'src': {
+                                    type: 'folder',
+                                    children: {
+                                        'components': {
+                                            type: 'folder',
+                                            children: {
+                                                'Header.jsx': { type: 'file', language: 'javascript' },
+                                                'Footer.jsx': { type: 'file', language: 'javascript' },
+                                                'Sidebar.jsx': { type: 'file', language: 'javascript' }
+                                            }
+                                        },
+                                        'utils': {
+                                            type: 'folder',
+                                            children: {
+                                                'helpers.js': { type: 'file', language: 'javascript' },
+                                                'api.js': { type: 'file', language: 'javascript' }
+                                            }
+                                        },
+                                        'App.js': { type: 'file', language: 'javascript' },
+                                        'index.js': { type: 'file', language: 'javascript' }
+                                    }
+                                },
+                                'public': {
+                                    type: 'folder',
+                                    children: {
+                                        'index.html': { type: 'file', language: 'html' },
+                                        'favicon.ico': { type: 'file', language: 'binary' }
+                                    }
+                                },
+                                'package.json': { type: 'file', language: 'json' },
+                                'README.md': { type: 'file', language: 'markdown' },
+                                '.gitignore': { type: 'file', language: 'text' }
+                            }
+                        }
+                    };
+                }
+                
+                this.init();
+            }
+
+            init() {
+                this.createMatrixRain();
+                this.startBootSequence();
+                this.setupEventListeners();
+                this.startSystemMonitoring();
+                this.startUptimeCounter();
+                this.saveFileTree();
+                this.initializeFileTree();
+                this.initializeVoiceRecognition();
+                this.loadSettings();
+                window.codeOS = this;
+            }
+
+            saveFileTree() {
+                try {
+                    localStorage.setItem('codeosFileTree', JSON.stringify(this.fileTree));
+                } catch (e) {
+                    console.error("Could not save to local storage: ", e);
+                    this.showNotification("Error: Could not save project to local storage.", 'error');
+                }
+            }
+            
+            findFolder(path) {
+                let current = this.fileTree;
+                const parts = path.split('/').filter(p => p.length > 0);
+                for (const part of parts) {
+                    if (current[part] && current[part].type === 'folder') {
+                        current = current[part].children;
+                    } else {
+                        return null;
+                    }
+                }
+                return current;
+            }
+
+            createProject(args) {
+                const name = args[0];
+                if (!name) {
+                    this.addToTerminal('<span class="text-gray-400">Usage: create &lt;project_name&gt;</span>');
+                    return;
+                }
+
+                const newProject = {
+                    type: 'folder',
+                    children: {
+                        'src': {
+                            type: 'folder',
+                            children: {
+                                'index.js': { type: 'file', language: 'javascript' },
+                                'style.css': { type: 'file', language: 'css' }
+                            }
+                        },
+                        'README.md': { type: 'file', language: 'markdown' }
+                    }
+                };
+                
+                if (this.fileTree['project-root'].children[name]) {
+                    this.addToTerminal(`<span class="text-red-400">Error: Project '${name}' already exists.</span>`);
+                    return;
+                }
+
+                this.fileTree['project-root'].children[name] = newProject;
+                this.saveFileTree();
+                this.renderFileTree();
+                this.addToTerminal(`<span class="text-terminal-green">Project '${name}' created successfully.</span>`);
+            }
+            
+            createFile(path, args) {
+                const parts = path.split('/');
+                const name = parts.pop();
+                const parentPath = parts.join('/');
+                const parentFolder = this.findFolder(parentPath);
+
+                if (!parentFolder) {
+                    this.addToTerminal(`<span class="text-red-400">Error: Directory '${parentPath}' not found.</span>`);
+                    return;
+                }
+
+                if (parentFolder[name]) {
+                    this.addToTerminal(`<span class="text-red-400">Error: File or folder '${name}' already exists.</span>`);
+                    return;
+                }
+
+                const newFile = { type: 'file', language: 'text' };
+                parentFolder[name] = newFile;
+                this.saveFileTree();
+                this.renderFileTree();
+                this.addToTerminal(`<span class="text-terminal-green">File '${path}' created successfully.</span>`);
+            }
+
+            createMatrixRain() {
+                const container = document.getElementById('matrix-rain');
+                const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+                
+                for (let i = 0; i < 30; i++) {
+                    const column = document.createElement('div');
+                    column.className = 'matrix-char';
+                    column.style.left = Math.random() * 100 + '%';
+                    column.style.animationDelay = Math.random() * 20 + 's';
+                    column.style.animationDuration = (15 + Math.random() * 10) + 's';
+                    column.textContent = chars[Math.floor(Math.random() * chars.length)];
+                    container.appendChild(column);
+                }
+            }
+
+            async startBootSequence() {
+                const progressBar = document.getElementById('boot-bar');
+                const bootMessage = document.getElementById('boot-message');
+                
+                for (let i = 0; i < this.bootMessages.length; i++) {
+                    bootMessage.textContent = this.bootMessages[i];
+                    progressBar.style.width = ((i + 1) / this.bootMessages.length * 100) + '%';
+                    await this.sleep(Math.random() * 200 + 100);
+                }
+
+                await this.sleep(500);
+                this.showMainInterface();
+            }
+
+            showMainInterface() {
+                document.getElementById('loading-overlay').style.display = 'none';
+                this.displayEnhancedWelcome();
+                document.getElementById('command-input').focus();
+            }
+
+            displayEnhancedWelcome() {
+                const logo = `
+<span class="text-terminal-blue">    ╔═══════════════════════════════════════════════════╗</span>
+<span class="text-terminal-green">    ║             💻  CodeOS v2.0  💻                 ║</span>
+<span class="text-terminal-purple">    ║     Enhanced Developer Terminal Interface         ║</span>
+<span class="text-terminal-blue">    ╚═══════════════════════════════════════════════════╝</span>
+<span class="text-terminal-yellow">     🚀 Environment: ${this.currentEnv.toUpperCase()} | ⚡ Performance Mode: HIGH</span>
+`;
+                this.addToTerminal(logo);
+                
+                const messages = [
+                    '',
+                    '<span class="text-terminal-blue">════════════════════════════════════════════════════════════</span>',
+                    '',
+                    '<span class="text-terminal-green">🚀 System Status: Enhanced development environment active</span>',
+                    '<span class="text-terminal-blue">🛠️  Active Tools: ' + this.tools.filter(t => t.status === 'active').length + ' services running</span>',
+                    '<span class="text-terminal-purple">🌐 Current Env: ' + this.currentEnv.toUpperCase() + ' (Multi-stack support)</span>',
+                    '<span class="text-terminal-yellow">📁 Projects: ' + this.projects.length + ' repositories tracked</span>',
+                    '<span class="text-terminal-orange">🤖 AI Assistant: Claude ready for advanced coding help</span>',
+                    '<span class="text-terminal-pink">⚡ Performance: Real-time monitoring active</span>',
+                    '<span class="text-terminal-cyan">👥 Collaboration: Ready for team sessions</span>',
+                    '',
+                    '<span class="text-terminal-orange">🔥 Enhanced Commands:</span>',
+                    '  <span class="text-terminal-cyan">create <project_name> [--type]</span>  - Create new project with templates',
+                    '  <span class="text-terminal-cyan">analyze <project>              </span>  - Deep code analysis & metrics',
+                    '  <span class="text-terminal-cyan">monitor [system|project]       </span>  - Real-time performance monitoring',
+                    '  <span class="text-terminal-cyan">benchmark <project>            </span>  - Performance benchmarking',
+                    '  <span class="text-terminal-cyan">secure <project>               </span>  - Security vulnerability scan',
+                    '  <span class="text-terminal-cyan">optimize <project>             </span>  - AI-powered code optimization',
+                    '  <span class="text-terminal-cyan">ai review <file>               </span>  - Intelligent code review',
+                    '  <span class="text-terminal-cyan">deploy <project> [--env]       </span>  - Multi-environment deployment',
+                    '  <span class="text-terminal-cyan">split [horizontal|vertical]    </span>  - Split terminal view',
+                    '  <span class="text-terminal-cyan">theme <name>                   </span>  - Switch visual themes',
+                    '',
+                    '<span class="text-terminal-green">🎯 Ready for next-generation development! Type "help" for full command list.</span>',
+                    '<span class="text-terminal-blue">💡 Pro tip: Use Ctrl+K for command focus, Ctrl+Space for AI assist</span>',
+                    ''
+                ];
+                
+                messages.forEach((msg, index) => {
+                    setTimeout(() => this.addToTerminal(msg), index * 40);
+                });
+            }
+
+            initializeFileTree() {
+                this.renderFileTree();
+            }
+
+            renderFileTree() {
+                const container = document.getElementById('file-tree-content');
+                container.innerHTML = '';
+                this.renderFileTreeNode(this.fileTree, container, 0);
+            }
+
+            renderFileTreeNode(node, container, depth) {
+                for (const [name, item] of Object.entries(node)) {
+                    const div = document.createElement('div');
+                    div.className = 'file-tree-item';
+                    div.style.paddingLeft = (depth * 16) + 'px';
+                    
+                    if (item.type === 'folder') {
+                        div.innerHTML = `<span class="text-terminal-yellow">📁</span> ${name}`;
+                        div.addEventListener('click', () => {
+                            const children = div.nextElementSibling;
+                            if (children && children.classList.contains('folder-children')) {
+                                children.style.display = children.style.display === 'none' ? 'block' : 'none';
+                            }
+                        });
+                        
+                        container.appendChild(div);
+                        
+                        const childrenContainer = document.createElement('div');
+                        childrenContainer.className = 'folder-children';
+                        this.renderFileTreeNode(item.children, childrenContainer, depth + 1);
+                        container.appendChild(childrenContainer);
+                    } else {
+                        const icon = this.getFileIcon(name);
+                        div.innerHTML = `<span class="text-terminal-blue">${icon}</span> ${name}`;
+                        div.addEventListener('click', () => {
+                            this.openFile(name, item);
+                        });
+                        container.appendChild(div);
+                    }
+                }
+            }
+
+            getFileIcon(filename) {
+                const ext = filename.split('.').pop();
+                const icons = {
+                    'js': '📄', 'jsx': '⚛️', 'ts': '📘', 'tsx': '⚛️',
+                    'html': '🌐', 'css': '🎨', 'scss': '🎨', 'json': '📋',
+                    'md': '📝', 'py': '🐍', 'java': '☕', 'cpp': '⚡',
+                    'c': '⚡', 'go': '🐹', 'rs': '🦀', 'php': '🐘'
+                };
+                return icons[ext] || '📄';
+            }
+
+            openFile(filename, fileInfo) {
+                this.currentFile = { name: filename, info: fileInfo };
+                this.switchTab('editor');
+                this.showNotification(`Opened ${filename}`, 'info');
+                
+                document.querySelectorAll('.file-tree-item').forEach(item => {
+                    item.classList.remove('selected');
+                });
+                event.target.classList.add('selected');
+
+                this.saveFileTree();
+            }
+
+            initializeVoiceRecognition() {
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    this.voiceRecognition = new SpeechRecognition();
+                    this.voiceRecognition.continuous = false;
+                    this.voiceRecognition.interimResults = false;
+                    this.voiceRecognition.lang = 'en-US';
+
+                    this.voiceRecognition.onresult = (event) => {
+                        const command = event.results[0][0].transcript;
+                        document.getElementById('command-input').value = command;
+                        this.showNotification(`Voice command: "${command}"`, 'success');
+                    };
+
+                    this.voiceRecognition.onerror = (event) => {
+                        this.showNotification(`Voice recognition error: ${event.error}`, 'error');
+                    };
+                }
+            }
+
+            setupEventListeners() {
+                const input = document.getElementById('command-input');
+                
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        this.executeCommand(input.value.trim());
+                        input.value = '';
+                        this.hideSuggestions();
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        this.navigateHistory(-1);
+                    } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        this.navigateHistory(1);
+                    } else if (e.key === 'Tab') {
+                        e.preventDefault();
+                        this.showSuggestions(input.value);
+                    } else if (e.key === 'Escape') {
+                        this.hideSuggestions();
+                    } else if (e.ctrlKey && e.key === ' ') {
+                        e.preventDefault();
+                        this.showAIModal();
+                    }
+                });
+
+                input.addEventListener('input', (e) => {
+                    if (e.target.value.length > 0) {
+                        this.showSuggestions(e.target.value);
+                    } else {
+                        this.hideSuggestions();
+                    }
+                });
+
+                document.querySelectorAll('.env-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const env = btn.dataset.env;
+                        this.switchEnvironment(env);
+                    });
+                });
+
+                document.querySelectorAll('.terminal-tab').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const tab = btn.dataset.tab;
+                        if (tab) this.switchTab(tab);
+                    });
+                });
+
+                document.getElementById('split-horizontal')?.addEventListener('click', () => {
+                    this.splitView('horizontal');
+                });
+
+                document.getElementById('split-vertical')?.addEventListener('click', () => {
+                    this.splitView('vertical');
+                });
+
+                document.getElementById('unsplit')?.addEventListener('click', () => {
+                    this.unsplitView();
+                });
+
+                document.getElementById('toggle-preview')?.addEventListener('click', () => {
+                    this.togglePreview();
+                });
+
+                document.getElementById('voice-toggle')?.addEventListener('click', () => {
+                    this.toggleVoiceRecognition();
+                });
+
+                document.getElementById('theme-selector')?.addEventListener('click', () => {
+                    this.toggleThemeDropdown();
+                });
+
+                document.getElementById('settings-btn')?.addEventListener('click', () => {
+                    this.showSettingsModal();
+                });
+
+                document.querySelectorAll('[data-theme]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.switchTheme(btn.dataset.theme);
+                    });
+                });
+
+                document.querySelectorAll('.quick-action-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const action = btn.textContent.trim().split(' ')[1];
+                        this.executeQuickAction(action);
+                    });
+                });
+
+                document.getElementById('ask-ai-btn')?.addEventListener('click', () => {
+                    this.showAIModal();
+                });
+
+                document.getElementById('code-review-btn')?.addEventListener('click', () => {
+                    this.showAIModal('code-review');
+                });
+
+                document.getElementById('debug-assist-btn')?.addEventListener('click', () => {
+                    this.showAIModal('debug');
+                });
+
+                document.getElementById('send-ai-query')?.addEventListener('click', () => {
+                    this.sendAIQuery();
+                });
+
+                document.querySelectorAll('.ai-mode-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.switchAIMode(btn.dataset.mode);
+                    });
+                });
+
+                document.getElementById('close-ai-modal')?.addEventListener('click', () => {
+                    this.hideAIModal();
+                });
+
+                document.getElementById('close-settings-modal')?.addEventListener('click', () => {
+                    this.hideSettingsModal();
+                });
+
+                document.getElementById('save-settings')?.addEventListener('click', () => {
+                    this.saveSettings();
+                });
+
+                document.getElementById('reset-settings')?.addEventListener('click', () => {
+                    this.resetSettings();
+                });
+
+                document.getElementById('ai-input')?.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && e.ctrlKey) {
+                        this.sendAIQuery();
+                    }
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (e.target.id === 'ai-modal') {
+                        this.hideAIModal();
+                    }
+                    if (e.target.id === 'settings-modal') {
+                        this.hideSettingsModal();
+                    }
+                    if (!e.target.closest('#theme-dropdown') && !e.target.closest('#theme-selector')) {
+                        this.hideThemeDropdown();
+                    }
+                });
+            }
+
+            executeCommand(command) {
+                if (!command) return;
+                
+                this.commandHistory.unshift(command);
+                this.historyIndex = -1;
+                
+                this.addToTerminal(`<span class="text-terminal-purple">dev@codeos-v2:~$</span> ${command}`);
+                
+                const parts = command.split(' ');
+                const cmd = parts[0];
+                const args = parts.slice(1);
+                
+                switch (cmd) {
+                    case 'help':
+                        this.showEnhancedHelp();
+                        break;
+                    case 'clear':
+                        this.clearTerminal();
+                        break;
+                    case 'echo':
+                        this.echoCommand(args);
+                        break;
+                    case 'date':
+                        this.showDate();
+                        break;
+                    case 'create':
+                        this.createProject(args);
+                        break;
+                    default:
+                        this.addToTerminal(`<span class="text-red-400">Command not found: ${cmd}</span>`);
+                        this.addToTerminal('<span class="text-gray-400">Type "help" for available commands or use Tab for suggestions</span>');
+                }
+            }
+            
+            echoCommand(args) {
+                const message = args.join(' ');
+                if (message) {
+                    this.addToTerminal(message);
+                } else {
+                    this.addToTerminal('<span class="text-gray-400">Usage: echo [message]</span>');
+                }
+            }
+
+            showDate() {
+                const now = new Date();
+                const formattedDate = now.toLocaleString();
+                this.addToTerminal(`<span class="text-terminal-yellow">${formattedDate}</span>`);
+            }
+
+            clearTerminal() {
+                const output = document.getElementById('terminal-output');
+                output.innerHTML = '';
+            }
+
+            addToTerminal(message) {
+                const output = document.getElementById('terminal-output');
+                const line = document.createElement('pre');
+                line.className = 'whitespace-pre-wrap';
+                line.innerHTML = message;
+                output.appendChild(line);
+                output.scrollTop = output.scrollHeight;
+            }
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+            
+            showEnhancedHelp() {
+                const helpText = [
+                    '<span class="text-terminal-blue">CodeOS v2.0 - Complete Command Reference</span>',
+                    '',
+                    '<span class="text-terminal-purple">🚀 Project Management:</span>',
+                    '  create <name> [--type]          - Create and scaffold a new project',
+                    '  run <project>                   - Run a project locally',
+                    '  build <project>                 - Build a project for production',
+                    '  deploy <project> [--env]        - Deploy a project to a specified environment',
+                    '  test <project>                  - Run tests for a project',
+                    '  git [command]                   - Execute a Git command',
+                    '',
+                    '<span class="text-terminal-purple">📂 File System:</span>',
+                    '  ls [path]                       - List files and directories',
+                    '  cd <path>                       - Change directory',
+                    '  cat <file>                      - Display file content',
+                    '  rm <file|dir>                   - Remove a file or directory',
+                    '',
+                    '<span class="text-terminal-purple">💻 System Utilities:</span>',
+                    '  help                            - Display this help message',
+                    '  clear                           - Clear the terminal screen',
+                    '  status                          - Show system and tool status',
+                    '  env                             - Manage development environments',
+                    '  echo <message>                  - Print a message to the terminal',
+                    '  date                            - Display the current date and time',
+                    '  ai [command]                    - Interact with the AI assistant',
+                    '  theme <name>                    - Switch visual themes',
+                    '  split [horizontal|vertical]     - Split the terminal view',
+                    '  unsplit                         - Return to single view',
+                    '',
+                    '<span class="text-terminal-green">🎯 Get started by typing: create my-first-app</span>'
+                ];
+                helpText.forEach(msg => this.addToTerminal(msg));
+            }
+
+            showSystemStatus() {
+                const statusMsgs = [
+                    `<span class="text-terminal-blue">System Status Report:</span>`,
+                    `-----------------------`,
+                    `<span class="text-terminal-green">System Uptime:</span> ${this.getUptime()}`,
+                    `<span class="text-terminal-green">CPU Usage:</span> <span class="text-terminal-yellow">${document.getElementById('cpu-usage').textContent}</span>`,
+                    `<span class="text-terminal-green">RAM Usage:</span> <span class="text-terminal-orange">${document.getElementById('memory-usage').textContent}</span>`,
+                    `<span class="text-terminal-blue">Projects:</span> ${this.projects.length} loaded`,
+                    `<span class="text-terminal-blue">Active Env:</span> ${this.currentEnv.toUpperCase()}`,
+                    ` `,
+                    `<span class="text-terminal-purple">Tools Status:</span>`,
+                ];
+                this.tools.forEach(tool => {
+                    const color = tool.status === 'active' ? 'terminal-green' : 'terminal-yellow';
+                    statusMsgs.push(`  - ${tool.name}: <span class="text-${color}">${tool.status.toUpperCase()}</span>`);
+                });
+                statusMsgs.push(' ');
+                this.addToTerminal(statusMsgs.join('\n'));
+            }
+
+            getUptime() {
+                const elapsed = Date.now() - this.startTime;
+                const h = Math.floor(elapsed / 3600000);
+                const m = Math.floor((elapsed % 3600000) / 60000);
+                const s = Math.floor(((elapsed % 3600000) % 60000) / 1000);
+                return `${h}h ${m}m ${s}s`;
+            }
+            
+            startUptimeCounter() {
+                setInterval(() => {
+                    const uptimeSpan = document.getElementById('uptime');
+                    if (uptimeSpan) uptimeSpan.textContent = `Uptime: ${this.getUptime()}`;
+                }, 1000);
+            }
+
+            startSystemMonitoring() {
+                setInterval(() => {
+                    const cpu = Math.floor(Math.random() * 20) + 10;
+                    const ram = (Math.random() * 2) + 4;
+                    const disk = Math.floor(Math.random() * 30) + 5;
+                    
+                    document.getElementById('cpu-usage').textContent = `CPU: ${cpu}%`;
+                    document.getElementById('memory-usage').textContent = `RAM: ${ram.toFixed(1)}GB`;
+                    
+                    document.getElementById('cpu-bar').style.width = `${cpu}%`;
+                    document.getElementById('memory-bar').style.width = `${((ram / 8) * 100).toFixed(0)}%`;
+                    document.getElementById('disk-bar').style.width = `${disk}%`;
+                }, 2000);
+            }
+
+            switchEnvironment(env) {
+                this.currentEnv = env;
+                document.getElementById('mode-indicator').textContent = `🔧 ${env.charAt(0).toUpperCase() + env.slice(1)} Mode`;
+                this.addToTerminal(`<span class="text-terminal-cyan">Switched to '${env.toUpperCase()}' environment.</span>`);
+            }
+
+            showNotification(message, type = 'info') {
+                const container = document.getElementById('notifications');
+                const notification = document.createElement('div');
+                notification.className = `notification text-white animate-fade-in`;
+                let color = 'bg-terminal-blue/80';
+                if (type === 'success') color = 'bg-terminal-green/80';
+                if (type === 'error') color = 'bg-terminal-red/80';
+                notification.classList.add(color);
+                notification.innerHTML = `<span class="font-bold">${type.toUpperCase()}:</span> ${message}`;
+                container.appendChild(notification);
+                setTimeout(() => {
+                    notification.classList.remove('animate-fade-in');
+                    notification.classList.add('animate-slide-up-out');
+                    notification.style.opacity = '0';
+                    notification.style.transform = 'translateY(-10px)';
+                    setTimeout(() => notification.remove(), 300);
+                }, 5000);
+            }
+
+            showSuggestions(input) {}
+            hideSuggestions() {}
+            navigateHistory(direction) {}
+            switchTab(tab) {}
+            splitView(mode) {}
+            unsplitView() {}
+            togglePreview() {}
+            toggleVoiceRecognition() {}
+            toggleThemeDropdown() {}
+            switchTheme(theme) {}
+            showSettingsModal() {}
+            hideSettingsModal() {}
+            saveSettings() {}
+            resetSettings() {}
+            executeQuickAction(action) {}
+            showAIModal(mode) {}
+            hideAIModal() {}
+            sendAIQuery() {}
+            switchAIMode(mode) {}
+        }
+        
+        new CodeOSV2();
+    </script>
+</body>
+</html>

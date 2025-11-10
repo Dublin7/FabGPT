@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Shrine-OS</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+
+        :root {
+            --color-background: #121018;
+            --color-primary: #4a2e6b;
+            --color-secondary: #ffc857;
+            --color-text: #e0d8e8;
+            --color-border: #302840;
+            --color-input-bg: #211c2c;
+            --color-card-bg: #302840;
+            --color-accent-typing: #ffc857;
+            --color-scroll-thumb: #4a2e6b;
+            --color-scroll-track: #211c2c;
+            --color-disabled: #555;
+            --color-error: #c73866;
+            --color-final-output-bg: #100020;
+
+            --spacing-xs: clamp(0.25rem, 1vw, 0.5rem);
+            --spacing-sm: clamp(0.5rem, 2vw, 1rem);
+            --spacing-md: clamp(1rem, 4vw, 2rem);
+            --spacing-lg: clamp(1.5rem, 6vw, 3rem);
+
+            --font-size-sm: clamp(0.75rem, 2vw, 0.9rem);
+            --font-size-md: clamp(1rem, 2.5vw, 1.1rem);
+            --font-size-lg: clamp(1.25rem, 3vw, 1.5rem);
+            --font-size-xl: clamp(1.75rem, 4vw, 2.25rem);
+            --font-size-xxl: clamp(2.5rem, 6vw, 3rem);
+
+            --border-radius-sm: 8px;
+            --border-radius-md: 12px;
+            --border-radius-lg: 16px;
+        }
+
+        body { display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background-color:var(--color-background);font-family:'Space Mono','Courier New',monospace;color:var(--color-text);-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none;padding:env(safe-area-inset-top,20px) env(safe-area-inset-right,16px) env(safe-area-inset-bottom,20px) env(safe-area-inset-left,16px);box-sizing:border-box; }
+        .app-container { width:min(95vw,1200px);max-height:95vh;background-color:var(--color-background);border:2px solid var(--color-primary);border-radius:var(--border-radius-lg);box-shadow:0 0 20px var(--color-primary),0 0 10px var(--color-secondary) inset;display:flex;flex-direction:column;overflow:hidden;position:relative;padding:var(--spacing-md);gap:var(--spacing-sm);box-sizing:border-box; }
+        .app-header { text-align:center;color:var(--color-secondary);font-size:var(--font-size-xxl);margin-bottom:var(--spacing-sm);text-shadow:0 0 8px var(--color-secondary); }
+        .spirit-selectors-container { display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:var(--spacing-sm);margin-bottom:var(--spacing-sm);padding-bottom:var(--spacing-sm);border-bottom:1px dashed var(--color-border); }
+        .spirit-card { background-color:var(--color-card-bg);border:1px solid var(--color-border);border-radius:var(--border-radius-sm);padding:var(--spacing-sm);text-align:center;font-size:var(--font-size-sm);color:var(--color-text);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 5px rgba(74,46,107,0.5);transition:all 0.2s ease-in-out;cursor:pointer; }
+        .spirit-card.locked { opacity:0.5;cursor:not-allowed;filter:grayscale(80%); }
+        .spirit-card:not(.locked):hover { transform:scale(1.05);border-color:var(--color-primary); }
+        .spirit-card.active { border-color:var(--color-secondary);box-shadow:0 0 10px var(--color-secondary),0 0 5px var(--color-secondary) inset;transform:scale(1.02); }
+        .spirit-card .emoji { font-size:var(--font-size-lg);margin-bottom:var(--spacing-xs); }
+        .shrine-log { flex-grow:1;overflow-y:auto;padding-right:var(--spacing-xs);margin-bottom:var(--spacing-sm);display:flex;flex-direction:column;gap:var(--spacing-sm);scroll-behavior:smooth; }
+        .shrine-log::-webkit-scrollbar{width:8px;}
+        .shrine-log::-webkit-scrollbar-track{background:var(--color-scroll-track);border-radius:10px;}
+        .shrine-log::-webkit-scrollbar-thumb{background:var(--color-scroll-thumb);border-radius:10px;}
+        .message{display:flex;flex-direction:column;padding:var(--spacing-sm);border-radius:var(--border-radius-md);max-width:85%;word-wrap:break-word;line-height:1.5;font-size:var(--font-size-md);}
+        .message.user{align-self:flex-end;background-color:var(--color-primary);border:1px solid var(--color-secondary);}
+        .message.spirit{align-self:flex-start;background-color:var(--color-input-bg);border:1px solid var(--color-border);}
+        .message.system{align-self:center;background-color:transparent;border:1px dashed var(--color-secondary);color:var(--color-secondary);text-align:center;width:100%;max-width:95%;box-sizing:border-box;}
+        .message-header{font-weight:bold;color:var(--color-secondary);font-size:var(--font-size-sm);margin-bottom:var(--spacing-xs);}
+        .message-text{color:var(--color-text);white-space:pre-wrap;}
+        .message-timestamp{font-size:var(--font-size-sm);color:rgba(224,216,232,0.6);margin-top:var(--spacing-xs);text-align:right;}
+        .input-area{display:flex;gap:var(--spacing-sm);padding-top:var(--spacing-sm);border-top:1px dashed var(--color-border);}
+        .input-area input[type="text"]{flex-grow:1;padding:var(--spacing-sm);border:1px solid var(--color-primary);border-radius:var(--border-radius-md);background-color:var(--color-input-bg);color:var(--color-text);font-family:'Space Mono','Courier New',monospace;font-size:var(--font-size-md);outline:none;transition:all 0.2s ease-in-out;}
+        .input-area input[type="text"]:focus{border-color:var(--color-secondary);box-shadow:0 0 10px var(--color-secondary);}
+        .input-area button{padding:var(--spacing-sm) var(--spacing-md);background-color:var(--color-primary);color:var(--color-text);border:1px solid var(--color-secondary);border-radius:var(--border-radius-md);font-family:'Space Mono','Courier New',monospace;font-size:var(--font-size-md);cursor:pointer;outline:none;transition:all 0.2s ease-in-out;min-width:44px;min-height:44px;}
+        .input-area button:hover:not(:disabled){background-color:var(--color-secondary);color:var(--color-background);transform:translateY(-2px);}
+        .input-area button:disabled{background-color:var(--color-disabled);cursor:not-allowed;border-color:#777;}
+        .utility-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--spacing-sm);padding-top:var(--spacing-sm);border-top:1px dashed var(--color-border);font-size:var(--font-size-sm);}
+        .utility-bar .points-balance{font-weight:bold;color:var(--color-secondary);}
+        .utility-bar button{background-color:var(--color-input-bg);color:var(--color-text);border:1px solid var(--color-border);border-radius:var(--border-radius-md);padding:var(--spacing-xs) var(--spacing-sm);font-family:'Space Mono','Courier New',monospace;font-size:var(--font-size-sm);cursor:pointer;transition:all 0.2s ease-in-out;min-height:38px;}
+        .utility-bar button:hover{border-color:var(--color-primary);box-shadow:0 0 8px rgba(74,46,107,0.8);}
+        .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background-color:rgba(18,16,24,0.8);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;visibility:hidden;transition:opacity 0.3s ease,visibility 0.3s ease;}
+        .modal-overlay.visible{opacity:1;visibility:visible;}
+        .modal-content{background-color:var(--color-background);border:2px solid var(--color-primary);border-radius:var(--border-radius-lg);padding:var(--spacing-md);width:min(90vw,600px);max-height:80vh;overflow-y:auto;box-shadow:0 0 25px var(--color-primary);}
+        .modal-header{display:flex;justify-content:space-between;align-items:center;color:var(--color-secondary);font-size:var(--font-size-lg);margin-bottom:var(--spacing-md);}
+        .modal-close-btn{background:none;border:none;color:var(--color-secondary);font-size:var(--font-size-xl);cursor:pointer;}
+        .store-category{margin-bottom:var(--spacing-md);}
+        .store-category h3{border-bottom:1px dashed var(--color-border);padding-bottom:var(--spacing-xs);margin-bottom:var(--spacing-sm);}
+        .store-item{display:grid;grid-template-columns:1fr auto;gap:var(--spacing-sm);align-items:center;background-color:var(--
+
+-color-card-bg);border:1px solid var(--color-border);border-radius:var(--border-radius-sm);padding:var(--spacing-sm);margin-bottom:var(--spacing-xs);transition:all 0.2s ease-in-out;}
+.store-item:hover{border-color:var(--color-primary);box-shadow:0 0 8px var(--color-primary);}
+.store-item button{padding:var(--spacing-xs) var(--spacing-sm);border-radius:var(--border-radius-sm);border:1px solid var(--color-secondary);background-color:var(--color-primary);color:var(--color-text);cursor:pointer;transition:all 0.2s ease-in-out;}
+.store-item button:hover{background-color:var(--color-secondary);color:var(--color-background);}
+.final-output{background-color:var(--color-final-output-bg);color:var(--color-text);padding:var(--spacing-md);border-radius:var(--border-radius-lg);font-family:'Space Mono','Courier New',monospace;font-size:var(--font-size-md);white-space:pre-wrap;overflow-x:auto;}
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="app-header">Shrine-OS</div>
+        <div class="spirit-selectors-container" id="spiritSelectors">
+            <!-- Spirit cards will be inserted here dynamically -->
+        </div>
+        <div class="shrine-log" id="shrineLog"></div>
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Speak your intent..." />
+            <button id="sendBtn">Invoke</button>
+        </div>
+        <div class="utility-bar">
+            <div class="points-balance" id="pointsBalance">Points: 100</div>
+            <button id="openStoreBtn">Store</button>
+        </div>
+    </div>
+
+    <!-- Modal for store or ritual details -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content" id="modalContent">
+            <div class="modal-header">
+                <span>Modal</span>
+                <button class="modal-close-btn" id="modalCloseBtn">&times;</button>
+            </div>
+            <div id="modalBody">
+                <!-- Store or ritual content goes here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================
+        // Spirit & Ritual Data
+        // ==========================
+        const spirits = [
+            { name: 'Aether', emoji: '🌀', locked: false },
+            { name: 'Pyra', emoji: '🔥', locked: false },
+            { name: 'Luma', emoji: '🌟', locked: true },
+            { name: 'Umbra', emoji: '🌑', locked: true }
+        ];
+
+        const rituals = {
+            'summonFire': () => 'A fiery blaze answers your call!',
+            'revealSecrets': () => 'Hidden truths shimmer into view...',
+            'healSpirit': () => 'A warm light heals your spirit.',
+            'grantWisdom': () => 'Ancient wisdom whispers in your mind.'
+        };
+
+        let activeSpirit = null;
+        const shrineLog = document.getElementById('shrineLog');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const spiritSelectors = document.getElementById('spiritSelectors');
+
+        // ==========================
+        // Initialize Spirit Cards
+        // ==========================
+        spirits.forEach((spirit, index) => {
+            const card = document.createElement('div');
+            card.classList.add('spirit-card');
+            if (spirit.locked) card.classList.add('locked');
+            card.innerHTML = `<div class="emoji">${spirit.emoji}</div><div>${spirit.name}</div>`;
+            card.addEventListener('click', () => {
+                if (!spirit.locked) {
+                    document.querySelectorAll('.spirit-card').forEach(c => c.classList.remove('active'));
+                    card.classList.add('active');
+                    activeSpirit = spirit;
+                    addSystemMessage(`You have connected with ${spirit.name}.`);
+                }
+            });
+            spiritSelectors.appendChild(card);
+        });
+
+        // ==========================
+        // Message Helpers
+        // ==========================
+        function addMessage(type, text) {
+            const msg = document.createElement('div');
+            msg.classList.add('message', type);
+            msg.innerHTML = `<div class="message-text">${text}</div><div class="message-timestamp">${new Date().toLocaleTimeString()}</div>`;
+            shrineLog.appendChild(msg);
+            shrineLog.scrollTop = shrineLog.scrollHeight;
+        }
+
+        function addSystemMessage(text) { addMessage('system', text); }
+
+        // ==========================
+        // Spirit Response Logic
+        // ==========================
+        function generateSpiritResponse(input) {
+            // Check for ritual commands first
+            const ritualCommand = Object.keys(rituals).find(r => input.toLowerCase().includes(r.toLowerCase()));
+            if (ritualCommand) {
+                addMessage('spirit', rituals[ritualCommand]());
+                return;
+            }
+
+            // Otherwise, normal mystical response
+            if (activeSpirit) {
+                addMessage('spirit', `${activeSpirit.emoji} ${activeSpirit.name} whispers: "${input.split('').reverse().join('')}"`);
+            } else {
+                addSystemMessage('No spirit connected. Select a spirit first.');
+            }
+        }
+
+        // ==========================
+        // Event Listeners
+        // ==========================
+        sendBtn.addEventListener('click', () => {
+            const inputVal = userInput.value.trim();
+            if (!inputVal) return;
+            addMessage('user', inputVal);
+            generateSpiritResponse(inputVal);
+            userInput.value = '';
+        });
+
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendBtn.click();
+        });
+
+        // ==========================
+        // Modal Logic (Store/Rituals)
+        // ==========================
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalCloseBtn = document.getElementById('modalCloseBtn');
+        const modalBody = document.getElementById('modalBody');
+
+        document.getElementById('openStoreBtn').addEventListener('click', () => {
+            modalBody.innerHTML = '<div class="store-category"><h3>Available Rituals</h3>' +
+                Object.keys(rituals).map(r => `<div class="store-item">${r}<button onclick="invokeRitual('${r}')">Invoke</button></div>`).join('') +
+                '</div>';
+            modalOverlay.classList.add('visible');
+        });
+
+        modalCloseBtn.addEventListener('click', () => modalOverlay.classList.remove('visible'));
+        modalOverlay.addEventListener('click', (e) => { if(e.target === modalOverlay) modalOverlay.classList.remove('visible'); });
+
+        function invokeRitual(ritualName) {
+            if (rituals[ritualName]) {
+                addMessage('spirit', rituals[ritualName]());
+                modalOverlay.classList.remove('visible');
+            }
+        }
+
+        addSystemMessage('Welcome to Shrine-OS. Select a spirit and invoke mystical rituals.');
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Shrine-OS</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+
+        :root {
+            --color-background: #121018; /* Very Dark Purple/Black */
+            --color-primary: #4a2e6b; /* Deep Purple */
+            --color-secondary: #ffc857; /* Gold/Amber */
+            --color-text: #e0d8e8; /* Light Lavender/Off-White */
+            --color-border: #302840;
+            --color-input-bg: #211c2c;
+            --color-card-bg: #302840;
+            --color-accent-typing: #ffc857;
+            --color-scroll-thumb: #4a2e6b;
+            --color-scroll-track: #211c2c;
+            --color-disabled: #555;
+            --color-error: #c73866; /* Magenta/Crimson */
+            --color-final-output-bg: #100020;
+
+            --spacing-xs: clamp(0.25rem, 1vw, 0.5rem);
+            --spacing-sm: clamp(0.5rem, 2vw, 1rem);
+            --spacing-md: clamp(1rem, 4vw, 2rem);
+            --spacing-lg: clamp(1.5rem, 6vw, 3rem);
+
+            --font-size-sm: clamp(0.75rem, 2vw, 0.9rem);
+            --font-size-md: clamp(1rem, 2.5vw, 1.1rem);
+            --font-size-lg: clamp(1.25rem, 3vw, 1.5rem);
+            --font-size-xl: clamp(1.75rem, 4vw, 2.25rem);
+            --font-size-xxl: clamp(2.5rem, 6vw, 3rem);
+
+            --border-radius-sm: 8px;
+            --border-radius-md: 12px;
+            --border-radius-lg: 16px;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--color-background);
+            font-family: 'Space Mono', 'Courier New', monospace;
+            color: var(--color-text);
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            padding: env(safe-area-inset-top, 20px) env(safe-area-inset-right, 16px) env(safe-area-inset-bottom, 20px) env(safe-area-inset-left, 16px);
+            box-sizing: border-box;
+        }
+
+        .app-container {
+            width: min(95vw, 1200px);
+            max-height: 95vh;
+            background-color: var(--color-background);
+            border: 2px solid var(--color-primary);
+            border-radius: var(--border-radius-lg);
+            box-shadow: 0 0 20px var(--color-primary), 0 0 10px var(--color-secondary) inset;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            padding: var(--spacing-md);
+            gap: var(--spacing-sm);
+            box-sizing: border-box;
+        }
+
+        .app-header {
+            text-align: center;
+            color: var(--color-secondary);
+            font-size: var(--font-size-xxl);
+            margin-bottom: var(--spacing-sm);
+            text-shadow: 0 0 8px var(--color-secondary);
+        }
+
+        .spirit-selectors-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-sm);
+            padding-bottom: var(--spacing-sm);
+            border-bottom: 1px dashed var(--color-border);
+        }
+
+        .spirit-card {
+            background-color: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius-sm);
+            padding: var(--spacing-sm);
+            text-align: center;
+            font-size: var(--font-size-sm);
+            color: var(--color-text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 5px rgba(74, 46, 107, 0.5);
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        
+        .spirit-card.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(80%);
+        }
+
+        .spirit-card:not(.locked):hover {
+            transform: scale(1.05);
+            border-color: var(--color-primary);
+        }
+
+        .spirit-card.active {
+            border-color: var(--color-secondary);
+            box-shadow: 0 0 10px var(--color-secondary), 0 0 5px var(--color-secondary) inset;
+            transform: scale(1.02);
+        }
+
+        .spirit-card .emoji {
+            font-size: var(--font-size-lg);
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .shrine-log {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-right: var(--spacing-xs);
+            margin-bottom: var(--spacing-sm);
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+            scroll-behavior: smooth;
+        }
+
+        .shrine-log::-webkit-scrollbar { width: 8px; }
+        .shrine-log::-webkit-scrollbar-track { background: var(--color-scroll-track); border-radius: 10px; }
+        .shrine-log::-webkit-scrollbar-thumb { background: var(--color-scroll-thumb); border-radius: 10px; }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            padding: var(--spacing-sm);
+            border-radius: var(--border-radius-md);
+            max-width: 85%;
+            word-wrap: break-word;
+            line-height: 1.5;
+            font-size: var(--font-size-md);
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background-color: var(--color-primary);
+            border: 1px solid var(--color-secondary);
+        }
+
+        .message.spirit {
+            align-self: flex-start;
+            background-color: var(--color-input-bg);
+            border: 1px solid var(--color-border);
+        }
+        
+        .message.system {
+            align-self: center;
+            background-color: transparent;
+            border: 1px dashed var(--color-secondary);
+            color: var(--color-secondary);
+            text-align: center;
+            width: 100%;
+            max-width: 95%;
+            box-sizing: border-box;
+        }
+
+        .message-header {
+            font-weight: bold;
+            color: var(--color-secondary);
+            font-size: var(--font-size-sm);
+            margin-bottom: var(--spacing-xs);
+        }
+        
+        .message-text { color: var(--color-text); white-space: pre-wrap; }
+        .message-timestamp { font-size: var(--font-size-sm); color: rgba(224, 216, 232, 0.6); margin-top: var(--spacing-xs); text-align: right; }
+
+        .input-area {
+            display: flex;
+            gap: var(--spacing-sm);
+            padding-top: var(--spacing-sm);
+            border-top: 1px dashed var(--color-border);
+        }
+
+        .input-area input[type="text"] {
+            flex-grow: 1;
+            padding: var(--spacing-sm);
+            border: 1px solid var(--color-primary);
+            border-radius: var(--border-radius-md);
+            background-color: var(--color-input-bg);
+            color: var(--color-text);
+            font-family: 'Space Mono', 'Courier New', monospace;
+            font-size: var(--font-size-md);
+            outline: none;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .input-area input[type="text"]:focus {
+            border-color: var(--color-secondary);
+            box-shadow: 0 0 10px var(--color-secondary);
+        }
+
+        .input-area button {
+            padding: var(--spacing-sm) var(--spacing-md);
+            background-color: var(--color-primary);
+            color: var(--color-text);
+            border: 1px solid var(--color-secondary);
+            border-radius: var(--border-radius-md);
+            font-family: 'Space Mono', 'Courier New', monospace;
+            font-size: var(--font-size-md);
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s ease-in-out;
+            min-width: 44px; min-height: 44px;
+        }
+
+        .input-area button:hover:not(:disabled) {
+            background-color: var(--color-secondary);
+            color: var(--color-background);
+            transform: translateY(-2px);
+        }
+        .input-area button:disabled { background-color: var(--color-disabled); cursor: not-allowed; border-color: #777; }
+
+        .utility-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--spacing-sm);
+            padding-top: var(--spacing-sm);
+            border-top: 1px dashed var(--color-border);
+            font-size: var(--font-size-sm);
+        }
+
+        .utility-bar .points-balance { font-weight: bold; color: var(--color-secondary); }
+        .utility-bar button {
+            background-color: var(--color-input-bg);
+            color: var(--color-text);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius-md);
+            padding: var(--spacing-xs) var(--spacing-sm);
+            font-family: 'Space Mono', 'Courier New', monospace;
+            font-size: var(--font-size-sm);
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            min-height: 38px;
+        }
+        .utility-bar button:hover { border-color: var(--color-primary); box-shadow: 0 0 8px rgba(74, 46, 107, 0.8); }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(18, 16, 24, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal-overlay.visible { opacity: 1; visibility: visible; }
+
+        .modal-content {
+            background-color: var(--color-background);
+            border: 2px solid var(--color-primary);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-md);
+            width: min(90vw, 600px);
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 0 25px var(--color-primary);
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; color: var(--color-secondary); font-size: var(--font-size-lg); margin-bottom: var(--spacing-md); }
+        .modal-close-btn { background: none; border: none; color: var(--color-secondary); font-size: var(--font-size-xl); cursor: pointer; }
+        .store-category { margin-bottom: var(--spacing-md); }
+        .store-category h3 { border-bottom: 1px dashed var(--color-border); padding-bottom: var(--spacing-xs); margin-bottom: var(--spacing-sm); }
+        .store-item {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: var(--spacing-sm);
+            align-items: center;
+            background-color: var(--color-input-bg);
+            padding: var(--spacing-sm);
+            border-radius: var(--border-radius-sm);
+            margin-bottom: var(--spacing-sm);
+        }
+        .store-item-info h4 { margin: 0 0 var(--spacing-xs) 0; color: var(--color-secondary); }
+        .store-item-info p { margin: 0; font-size: var(--font-size-sm); opacity: 0.8; }
+        .store-item-buy-btn {
+            background-color: var(--color-primary); color: var(--color-text); border: 1px solid var(--color-secondary);
+            padding: var(--spacing-xs) var(--spacing-sm); border-radius: var(--border-radius-sm); cursor: pointer;
+        }
+        .store-item-buy-btn:disabled { background-color: var(--color-disabled); color: #999; border-color: #777; cursor: not-allowed; }
+
+        #clickerContent {
+            text-align: center;
+            padding: var(--spacing-md) 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--spacing-md);
+        }
+        #clickerTarget {
+            font-size: clamp(6rem, 20vw, 10rem);
+            cursor: pointer;
+            transition: transform 0.1s ease-out;
+            text-shadow: 0 0 20px var(--color-secondary), 0 0 30px var(--color-primary);
+        }
+        #clickerTarget:active {
+            transform: scale(0.95);
+        }
+        #clickerFeedback {
+            font-size: var(--font-size-lg);
+            color: var(--color-secondary);
+        }
+
+        @media (max-width: 480px) {
+            .app-container { padding: var(--spacing-sm); }
+            .app-header { font-size: var(--font-size-xl); }
+            .spirit-selectors-container { grid-template-columns: repeat(2, 1fr); }
+            .utility-bar { flex-direction: column; align-items: stretch; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <h1 class="app-header">🛕 Shrine-OS</h1>
+
+        <div class="spirit-selectors-container" id="spiritSelectors">
+            <!-- Spirit selectors will be dynamically inserted here -->
+        </div>
+
+        <div class="shrine-log" id="shrineLog">
+            <!-- Shrine log messages will be dynamically inserted here -->
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Inscribe your ritual..." autocomplete="off">
+            <button id="performRitualButton">✨</button>
+        </div>
+
+        <div class="utility-bar">
+            <span class="points-balance" id="pointsBalance">🪙 0</span>
+            <div class="action-buttons">
+                <button id="channelEnergyButton">✨ Channel</button>
+                <button id="sacrificeButton">🔥 Sacrifice</button>
+                <button id="storeButton">🛒 Shrine Store</button>
+                <button id="saveLogButton">💾 Save Log</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="storeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🛒 Shrine Store</h2>
+                <button class="modal-close-btn" id="closeStoreButton">&times;</button>
+            </div>
+            <div id="storeContent">
+                <!-- Store items will be dynamically inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="clickerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✨ Energy Channeling</h2>
+                <button class="modal-close-btn" id="closeClickerButton">&times;</button>
+            </div>
+            <div id="clickerContent">
+                <p>Click the orb to channel energy and gain points.</p>
+                <div id="clickerTarget">🔮</div>
+                <div id="clickerFeedback">Session Points: <span id="sessionPoints">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.body.addEventListener('dblclick', (event) => event.preventDefault());
+
+        const APP_STORAGE_KEY = 'SHRINE_OS_DATA_V1';
+        window.APP_STORAGE_KEY = APP_STORAGE_KEY;
+
+        const shrineLogDiv = document.getElementById('shrineLog');
+        const userInput = document.getElementById('userInput');
+        const performRitualButton = document.getElementById('performRitualButton');
+        const spiritSelectorsContainer = document.getElementById('spiritSelectors');
+        const pointsBalanceSpan = document.getElementById('pointsBalance');
+        const saveLogButton = document.getElementById('saveLogButton');
+        const storeButton = document.getElementById('storeButton');
+        const sacrificeButton = document.getElementById('sacrificeButton');
+        const storeModal = document.getElementById('storeModal');
+        const closeStoreButton = document.getElementById('closeStoreButton');
+        const storeContent = document.getElementById('storeContent');
+        const channelEnergyButton = document.getElementById('channelEnergyButton');
+        const clickerModal = document.getElementById('clickerModal');
+        const closeClickerButton = document.getElementById('closeClickerButton');
+        const clickerTarget = document.getElementById('clickerTarget');
+        const sessionPointsSpan = document.getElementById('sessionPoints');
+
+        const RITUAL_COST = 5;
+        const RITUAL_REWARD = 10;
+        const SACRIFICE_COST = 250;
+        
+        let sessionPoints = 0;
+
+        let gameState = {
+            points: 100,
+            activeSpiritId: 'oracle',
+            unlockedSpirits: ['oracle'],
+            unlockedBooks: [],
+            unlockedUpgrades: [],
+            log: [],
+            lastLoginDate: null,
+            lastActiveTimestamp: null,
+            miningRate: 10, // Base points per hour
+        };
+
+        const spirits = {
+            oracle: { name: 'Oracle', emoji: '🔮', description: 'Knowledge & wisdom.' },
+            familiar: { name: 'Familiar', emoji: '🐾', description: 'Playful helper.' },
+            daemon: { name: 'Daemon', emoji: '💀', description: 'Cryptic whispers.' },
+            trickster: { name: 'Trickster', emoji: '🎭', description: 'Chaotic outputs.' }
+        };
+
+        const storeItems = {
+            spirits: [
+                { id: 'familiar', name: 'Summon Familiar', cost: 500, description: 'Unlock the playful Familiar spirit.' },
+                { id: 'daemon', name: 'Summon Daemon', cost: 1000, description: 'Unlock the cryptic Daemon spirit.' },
+                { id: 'trickster', name: 'Summon Trickster', cost: 1500, description: 'Unlock the chaotic Trickster spirit.' }
+            ],
+            books: [
+                { id: 'book_v', name: 'Book V: Spirits', cost: 200, description: 'Unlocks advanced spirit interaction rituals.' },
+                { id: 'book_vi', name: 'Book VI: Games', cost: 350, description: 'Unlocks rituals for games of chance and logic.' }
+            ],
+            upgrades: [
+                { id: 'mining_rate_1', name: 'Energy Condenser I', cost: 750, description: 'Increases offline point generation by +10/hr.', effect: { type: 'miningRate', value: 10 } },
+                { id: 'mining_rate_2', name: 'Energy Condenser II', cost: 2000, description: 'Increases offline point generation by +25/hr.', effect: { type: 'miningRate', value: 25 } },
+                { id: 'mining_rate_3', name: 'Runic Amplifier', cost: 5000, description: 'Increases offline point generation by +50/hr.', effect: { type: 'miningRate', value: 50 } }
+            ]
+        };
+
+        function saveData() {
+            gameState.lastActiveTimestamp = Date.now();
+            localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(gameState));
+        }
+
+        function calculateOfflineGains() {
+            if (!gameState.lastActiveTimestamp) return;
+
+            const now = Date.now();
+            const timeDifferenceMs = now - gameState.lastActiveTimestamp;
+            const timeDifferenceHours = timeDifferenceMs / (1000 * 60 * 60);
+            
+            const effectiveHours = Math.min(timeDifferenceHours, 24);
+
+            if (effectiveHours < (1 / 60)) return;
+
+            const pointsEarned = Math.floor(effectiveHours * gameState.miningRate);
+
+            if (pointsEarned > 0) {
+                gameState.points += pointsEarned;
+                const hoursOffline = Math.floor(effectiveHours);
+                const minutesOffline = Math.floor((effectiveHours * 60) % 60);
+                
+                setTimeout(() => {
+                    addMessageToLog(
+                        'system',
+                        'Offline Mining Rig',
+                        `Welcome back. While you were away for ~${hoursOffline}h ${minutesOffline}m, the Shrine's energy condenser has generated 🪙 ${pointsEarned} points.`
+                    );
+                }, 100);
+            }
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem(APP_STORAGE_KEY);
+            if (saved) {
+                const loadedState = JSON.parse(saved);
+                gameState = { ...gameState, ...loadedState };
+                calculateOfflineGains();
+            }
+            renderAll();
+        }
+
+        function renderAll() {
+            renderPoints();
+            renderSpiritSelectors();
+            renderLog();
+        }
+
+        function renderPoints() {
+            pointsBalanceSpan.innerHTML = `🪙 ${gameState.points}`;
+        }
+
+        function renderSpiritSelectors() {
+            spiritSelectorsContainer.innerHTML = '';
+            for (const id in spirits) {
+                const spirit = spirits[id];
+                const card = document.createElement('div');
+                card.className = 'spirit-card';
+                card.dataset.id = id;
+                const isUnlocked = gameState.unlockedSpirits.includes(id);
+                const isActive = gameState.activeSpiritId === id;
+
+                if (!isUnlocked) card.classList.add('locked');
+                if (isActive) card.classList.add('active');
+
+                card.innerHTML = `
+                    <span class="emoji">${spirit.emoji}</span>
+                    <span>${spirit.name}</span>
+                `;
+                
+                if (isUnlocked) {
+                    card.addEventListener('click', () => {
+                        gameState.activeSpiritId = id;
+                        renderSpiritSelectors();
+                        saveData();
+                    });
+                }
+                spiritSelectorsContainer.appendChild(card);
+            }
+        }
+
+        function addMessageToLog(sender, header, text) {
+            const timestamp = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            const messageData = { sender, header, text, timestamp };
+            gameState.log.push(messageData);
+            if (gameState.log.length > 100) gameState.log.shift();
+            
+            appendMessageToDOM(messageData);
+            saveData();
+        }
+
+        function appendMessageToDOM({ sender, header, text, timestamp }) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            let content = `<div class="message-header">${header}</div>
+                           <div class="message-text">${text}</div>`;
+            if (sender !== 'system') {
+                content += `<div class="message-timestamp">${timestamp}</div>`;
+            }
+
+            messageDiv.innerHTML = content;
+            shrineLogDiv.appendChild(messageDiv);
+            shrineLogDiv.scrollTop = shrineLogDiv.scrollHeight;
+        }
+
+        function renderLog() {
+            shrineLogDiv.innerHTML = '';
+            gameState.log.forEach(appendMessageToDOM);
+        }
+
+        function generateSpiritResponse(spiritId, ritual) {
+            const lowerRitual = ritual.toLowerCase();
+            let response = "";
+
+            if (Math.random() < 0.05) {
+                return "T̸h̷e̸ ̴s̷h̴r̸i̶n̸e̴ ̷w̴h̸i̴s̷p̶e̶r̴s̴ ̷i̴n̴c̷o̴h̸e̸r̴e̸n̸t̷l̶y̶.̵.̴.̷ ̷r̴u̴n̸e̸s̸ ̷f̴l̴i̴c̴k̴e̶r̸.̴.̴.̸";
+            }
+
+            if (lowerRitual.startsWith("summon_familiar:")) {
+                const mood = ["playful", "sleepy", "mischievous", "hungry", "curious"][Math.floor(Math.random() * 5)];
+                return `The familiar materializes, a creature of smoke and starlight. It seems ${mood} today, chasing motes of dust in a sunbeam that isn't there.`;
+            }
+
+            switch (spiritId) {
+                case 'oracle':
+                    const wisdoms = ["The path forward is paved with the stones of past decisions.", "A question asked in earnest receives an echo of truth.", "Look for patterns in the chaos; there you will find meaning."];
+                    response = wisdoms[Math.floor(Math.random() * wisdoms.length)];
+                    break;
+                case 'familiar':
+                    const actions = ["*chases its spectral tail*", "*curls up on an invisible lap*", "*brings you a shimmering, half-eaten dream*", "*points its nose towards a dark corner, growling softly*"];
+                    response = actions[Math.floor(Math.random() * actions.length)];
+                    break;
+                case 'daemon':
+                    const whispers = ["...the walls have ears, and they hunger...", "...a price is always paid, apprentice...", "...shadows lengthen when you are not looking..."];
+                    response = whispers[Math.floor(Math.random() * whispers.length)];
+                    break;
+                case 'trickster':
+                    const tricks = ["The shrine suddenly smells of ozone and cinnamon. Your ritual has summoned a single, perfect sock.", "A voice that sounds suspiciously like your own asks, 'Are you sure you meant to do that?'", "The runes on the wall rearrange themselves to spell 'LUNCHTIME?'."];
+                    response = tricks[Math.floor(Math.random() * tricks.length)];
+                    break;
+                default:
+                    response = "The shrine is silent.";
+            }
+            return response;
+        }
+
+        function handlePerformRitual() {
+            const text = userInput.value.trim();
+            if (text === '') return;
+
+            if (gameState.points < RITUAL_COST) {
+                addMessageToLog('system', 'System', 'Not enough points to perform a ritual.');
+                return;
+            }
+
+            gameState.points -= RITUAL_COST;
+            gameState.points += RITUAL_REWARD;
+            renderPoints();
+
+            addMessageToLog('user', 'Apprentice', text);
+            userInput.value = '';
+
+            setTimeout(() => {
+                const spirit = spirits[gameState.activeSpiritId];
+                const response = generateSpiritResponse(gameState.activeSpiritId, text);
+                addMessageToLog('spirit', spirit.name, response);
+            }, 800 + Math.random() * 500);
+        }
+
+        function handleSacrifice() {
+            if (gameState.points < SACRIFICE_COST) {
+                addMessageToLog('system', 'System', `A sacrifice requires ${SACRIFICE_COST} points.`);
+                return;
+            }
+            if (!confirm(`This will consume ${SACRIFICE_COST} points for a rare event. Proceed?`)) return;
+
+            gameState.points -= SACRIFICE_COST;
+            const reward = Math.floor(Math.random() * 500) + 250;
+            gameState.points += reward;
+            renderPoints();
+
+            addMessageToLog('system', 'System', `You sacrifice ${SACRIFICE_COST} points to the shrine... The air crackles with energy... You are blessed with ${reward} points!`);
+            saveData();
+        }
+
+        function saveLogToFile() {
+            const logText = gameState.log.map(msg => {
+                return `${msg.timestamp} - ${msg.header}:\n${msg.text}`;
+            }).join('\n\n----------------------------------\n\n');
+            const blob = new Blob([logText], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ShrineOS_Log_${new Date().toISOString().slice(0, 10)}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function renderStore() {
+            storeContent.innerHTML = '';
+            for (const category in storeItems) {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'store-category';
+                categoryDiv.innerHTML = `<h3>${category.charAt(0).toUpperCase() + category.slice(1)}</h3>`;
+                
+                storeItems[category].forEach(item => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'store-item';
+                    
+                    const isUnlocked = (category === 'spirits' && gameState.unlockedSpirits.includes(item.id)) ||
+                                       (category === 'books' && gameState.unlockedBooks.includes(item.id)) ||
+                                       (category === 'upgrades' && gameState.unlockedUpgrades.includes(item.id));
+                    
+                    itemDiv.innerHTML = `
+                        <div class="store-item-info">
+                            <h4>${item.name}</h4>
+                            <p>${item.description}</p>
+                        </div>
+                        <button class="store-item-buy-btn" data-category="${category}" data-id="${item.id}" data-cost="${item.cost}" ${isUnlocked || gameState.points < item.cost ? 'disabled' : ''}>
+                            ${isUnlocked ? 'Unlocked' : `🪙 ${item.cost}`}
+                        </button>
+                    `;
+                    categoryDiv.appendChild(itemDiv);
+                });
+                storeContent.appendChild(categoryDiv);
+            }
+        }
+
+        function handleBuyItem(e) {
+            if (!e.target.classList.contains('store-item-buy-btn')) return;
+
+            const { category, id, cost } = e.target.dataset;
+            const costNum = parseInt(cost);
+
+            if (gameState.points >= costNum) {
+                gameState.points -= costNum;
+                const item = storeItems[category].find(i => i.id === id);
+
+                if (category === 'spirits') gameState.unlockedSpirits.push(id);
+                if (category === 'books') gameState.unlockedBooks.push(id);
+                if (category === 'upgrades') {
+                    gameState.unlockedUpgrades.push(id);
+                    if (item.effect.type === 'miningRate') {
+                        gameState.miningRate += item.effect.value;
+                    }
+                }
+                
+                addMessageToLog('system', 'System', `You have unlocked: ${item.name}!`);
+                saveData();
+                renderAll();
+                renderStore();
+            }
+        }
+
+        function checkDailyBlessing() {
+            const today = new Date().toISOString().slice(0, 10);
+            if (gameState.lastLoginDate !== today) {
+                const mantras = ["The void gazes back.", "Listen to the static.", "All paths converge.", "Find clarity in the code."];
+                const prophecies = ["A choice will present itself today.", "An unexpected message awaits.", "Look for the number 3.", "Patience will be rewarded."];
+                const mantra = mantras[Math.floor(Math.random() * mantras.length)];
+                const prophecy = prophecies[Math.floor(Math.random() * prophecies.length)];
+                
+                addMessageToLog('system', 'Daily Blessing', `Mantra: "${mantra}"\nProphecy: "${prophecy}"`);
+                
+                gameState.lastLoginDate = today;
+                saveData();
+            }
+        }
+
+        window.addEventListener('beforeunload', saveData);
+
+        window.addEventListener('load', () => {
+            loadData();
+            checkDailyBlessing();
+            
+            performRitualButton.addEventListener('click', handlePerformRitual);
+            userInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handlePerformRitual();
+            });
+            saveLogButton.addEventListener('click', saveLogToFile);
+            sacrificeButton.addEventListener('click', handleSacrifice);
+
+            storeButton.addEventListener('click', () => {
+                renderStore();
+                storeModal.classList.add('visible');
+            });
+            closeStoreButton.addEventListener('click', () => storeModal.classList.remove('visible'));
+            storeModal.addEventListener('click', (e) => {
+                if (e.target === storeModal) storeModal.classList.remove('visible');
+            });
+            storeContent.addEventListener('click', handleBuyItem);
+
+            channelEnergyButton.addEventListener('click', () => {
+                sessionPoints = 0;
+                sessionPointsSpan.textContent = sessionPoints;
+                clickerModal.classList.add('visible');
+            });
+            closeClickerButton.addEventListener('click', () => {
+                clickerModal.classList.remove('visible');
+                saveData();
+            });
+            clickerModal.addEventListener('click', (e) => {
+                if (e.target === clickerModal) {
+                    clickerModal.classList.remove('visible');
+                    saveData();
+                }
+            });
+            clickerTarget.addEventListener('click', () => {
+                gameState.points++;
+                sessionPoints++;
+                renderPoints();
+                sessionPointsSpan.textContent = sessionPoints;
+            });
+        });
+    </script>
+</body>
+</html>

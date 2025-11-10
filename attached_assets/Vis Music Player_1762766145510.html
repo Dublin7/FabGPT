@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Visualizer with Beat Detection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#5D5CDE'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-white dark:bg-gray-900 text-gray-900 dark:text-white min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold mb-2 bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
+                Music Visualizer
+            </h1>
+            <p class="text-gray-600 dark:text-gray-400">Upload music and watch it come alive with beat detection</p>
+        </div>
+
+        <!-- Controls -->
+        <div class="max-w-2xl mx-auto mb-8">
+            <div class="bg-gray-50 dark:bg-gray-800 rounded-xl p-6 shadow-lg">
+                <div class="space-y-4">
+                    <!-- File Upload -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Choose Audio File</label>
+                        <input type="file" id="audioFile" accept="audio/*" 
+                               class="w-full text-base px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+
+                    <!-- Audio Controls -->
+                    <div class="flex items-center space-x-4">
+                        <button id="playPause" class="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50" disabled>
+                            Play
+                        </button>
+                        <div class="flex-1">
+                            <input type="range" id="volumeSlider" min="0" max="100" value="50" 
+                                   class="w-full h-2 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <span class="text-sm text-gray-500">Volume</span>
+                    </div>
+
+                    <!-- Visualization Mode -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Visualization Mode</label>
+                        <select id="vizMode" class="w-full text-base px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-primary">
+                            <option value="bars">Frequency Bars</option>
+                            <option value="circle">Circular Wave</option>
+                            <option value="particles">Beat Particles</option>
+                            <option value="wave">Waveform</option>
+                        </select>
+                    </div>
+
+                    <!-- Beat Detection Status -->
+                    <div class="flex items-center space-x-3">
+                        <div id="beatIndicator" class="w-4 h-4 rounded-full bg-gray-300 dark:bg-gray-600 transition-all duration-75"></div>
+                        <span class="text-sm">Beat Detection: <span id="beatStatus" class="font-medium">Inactive</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visualizer Canvas -->
+        <div class="max-w-4xl mx-auto">
+            <div class="bg-black rounded-xl shadow-2xl overflow-hidden">
+                <canvas id="visualizer" class="w-full h-96 block"></canvas>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="max-w-2xl mx-auto mt-8 text-center text-sm text-gray-500 dark:text-gray-400">
+            <p>Upload an audio file to start visualizing. The visualizer responds to beats and frequency changes in real-time.</p>
+        </div>
+    </div>
+
+    <audio id="audio" crossorigin="anonymous"></audio>
+
+    <script>
+        // Dark mode setup
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+
+        class MusicVisualizer {
+            constructor() {
+                this.canvas = document.getElementById('visualizer');
+                this.ctx = this.canvas.getContext('2d');
+                this.audio = document.getElementById('audio');
+                this.audioContext = null;
+                this.analyser = null;
+                this.dataArray = null;
+                this.source = null;
+                this.isPlaying = false;
+                
+                // Beat detection
+                this.beatThreshold = 1.3;
+                this.beatDecay = 0.98;
+                this.beatMin = 0.15;
+                this.beatHistory = [];
+                this.lastBeat = 0;
+                this.beatConfidence = 0;
+                
+                // Visualization
+                this.animationId = null;
+                this.vizMode = 'bars';
+                this.particles = [];
+                this.beatFlash = 0;
+                
+                this.setupCanvas();
+                this.bindEvents();
+            }
+            
+            setupCanvas() {
+                const resizeCanvas = () => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    this.canvas.width = rect.width * window.devicePixelRatio;
+                    this.canvas.height = rect.height * window.devicePixelRatio;
+                    this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+                };
+                
+                resizeCanvas();
+                window.addEventListener('resize', resizeCanvas);
+            }
+            
+            bindEvents() {
+                document.getElementById('audioFile').addEventListener('change', (e) => this.loadFile(e));
+                document.getElementById('playPause').addEventListener('click', () => this.togglePlayPause());
+                document.getElementById('volumeSlider').addEventListener('input', (e) => this.setVolume(e.target.value));
+                document.getElementById('vizMode').addEventListener('change', (e) => this.setVizMode(e.target.value));
+            }
+            
+            async loadFile(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                const url = URL.createObjectURL(file);
+                this.audio.src = url;
+                
+                try {
+                    if (!this.audioContext) {
+                        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                        this.analyser = this.audioContext.createAnalyser();
+                        this.analyser.fftSize = 2048;
+                        this.analyser.smoothingTimeConstant = 0.8;
+                        
+                        this.source = this.audioContext.createMediaElementSource(this.audio);
+                        this.source.connect(this.analyser);
+                        this.analyser.connect(this.audioContext.destination);
+                        
+                        this.dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+                    }
+                    
+                    document.getElementById('playPause').disabled = false;
+                    document.getElementById('beatStatus').textContent = 'Ready';
+                } catch (error) {
+                    console.error('Error setting up audio context:', error);
+                }
+            }
+            
+            togglePlayPause() {
+                if (this.audioContext.state === 'suspended') {
+                    this.audioContext.resume();
+                }
+                
+                if (this.isPlaying) {
+                    this.audio.pause();
+                    this.isPlaying = false;
+                    document.getElementById('playPause').textContent = 'Play';
+                    document.getElementById('beatStatus').textContent = 'Paused';
+                    if (this.animationId) {
+                        cancelAnimationFrame(this.animationId);
+                    }
+                } else {
+                    this.audio.play();
+                    this.isPlaying = true;
+                    document.getElementById('playPause').textContent = 'Pause';
+                    document.getElementById('beatStatus').textContent = 'Active';
+                    this.animate();
+                }
+            }
+            
+            setVolume(value) {
+                this.audio.volume = value / 100;
+            }
+            
+            setVizMode(mode) {
+                this.vizMode = mode;
+                this.particles = []; // Reset particles when changing mode
+            }
+            
+            detectBeat() {
+                if (!this.dataArray) return false;
+                
+                // Focus on bass frequencies (0-100Hz roughly)
+                const bassEnd = Math.floor(100 * this.analyser.fftSize / this.audioContext.sampleRate);
+                let bassEnergy = 0;
+                
+                for (let i = 0; i < bassEnd; i++) {
+                    bassEnergy += this.dataArray[i] * this.dataArray[i];
+                }
+                
+                bassEnergy /= bassEnd;
+                bassEnergy = Math.sqrt(bassEnergy) / 255;
+                
+                // Update beat history
+                this.beatHistory.push(bassEnergy);
+                if (this.beatHistory.length > 43) { // ~1 second at 60fps
+                    this.beatHistory.shift();
+                }
+                
+                // Calculate average energy
+                const avgEnergy = this.beatHistory.reduce((a, b) => a + b, 0) / this.beatHistory.length;
+                
+                // Beat detection
+                const now = Date.now();
+                const isBeat = bassEnergy > avgEnergy * this.beatThreshold && 
+                              bassEnergy > this.beatMin && 
+                              now - this.lastBeat > 300; // Minimum 300ms between beats
+                
+                if (isBeat) {
+                    this.lastBeat = now;
+                    this.beatConfidence = 1.0;
+                    this.beatFlash = 1.0;
+                    return true;
+                }
+                
+                this.beatConfidence *= this.beatDecay;
+                this.beatFlash *= 0.95;
+                return false;
+            }
+            
+            updateBeatIndicator(isBeat) {
+                const indicator = document.getElementById('beatIndicator');
+                if (isBeat) {
+                    indicator.className = 'w-4 h-4 rounded-full bg-red-500 transition-all duration-75 shadow-lg shadow-red-500/50';
+                } else {
+                    indicator.className = 'w-4 h-4 rounded-full bg-gray-300 dark:bg-gray-600 transition-all duration-75';
+                }
+            }
+            
+            animate() {
+                if (!this.isPlaying) return;
+                
+                this.analyser.getByteFrequencyData(this.dataArray);
+                const isBeat = this.detectBeat();
+                this.updateBeatIndicator(isBeat);
+                
+                this.clearCanvas();
+                
+                switch (this.vizMode) {
+                    case 'bars':
+                        this.drawFrequencyBars(isBeat);
+                        break;
+                    case 'circle':
+                        this.drawCircularWave(isBeat);
+                        break;
+                    case 'particles':
+                        this.drawBeatParticles(isBeat);
+                        break;
+                    case 'wave':
+                        this.drawWaveform(isBeat);
+                        break;
+                }
+                
+                this.animationId = requestAnimationFrame(() => this.animate());
+            }
+            
+            clearCanvas() {
+                const rect = this.canvas.getBoundingClientRect();
+                this.ctx.clearRect(0, 0, rect.width, rect.height);
+                
+                // Add beat flash effect
+                if (this.beatFlash > 0) {
+                    this.ctx.fillStyle = `rgba(93, 92, 222, ${this.beatFlash * 0.1})`;
+                    this.ctx.fillRect(0, 0, rect.width, rect.height);
+                }
+            }
+            
+            drawFrequencyBars(isBeat) {
+                const rect = this.canvas.getBoundingClientRect();
+                const barWidth = rect.width / this.dataArray.length * 2.5;
+                const centerY = rect.height / 2;
+                
+                for (let i = 0; i < this.dataArray.length; i++) {
+                    const barHeight = (this.dataArray[i] / 255) * centerY;
+                    const x = i * barWidth;
+                    
+                    // Color based on frequency and beat
+                    const hue = (i / this.dataArray.length) * 360;
+                    const brightness = isBeat ? 70 : 50;
+                    const saturation = this.beatConfidence * 100;
+                    
+                    this.ctx.fillStyle = `hsl(${hue}, ${saturation}%, ${brightness}%)`;
+                    
+                    // Draw bars from center outward
+                    this.ctx.fillRect(x, centerY - barHeight / 2, barWidth - 1, barHeight);
+                }
+            }
+            
+            drawCircularWave(isBeat) {
+                const rect = this.canvas.getBoundingClientRect();
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const baseRadius = Math.min(centerX, centerY) * 0.3;
+                
+                this.ctx.beginPath();
+                
+                for (let i = 0; i < this.dataArray.length; i++) {
+                    const angle = (i / this.dataArray.length) * Math.PI * 2;
+                    const amplitude = (this.dataArray[i] / 255) * 100;
+                    const radius = baseRadius + amplitude;
+                    
+                    const x = centerX + Math.cos(angle) * radius;
+                    const y = centerY + Math.sin(angle) * radius;
+                    
+                    if (i === 0) {
+                        this.ctx.moveTo(x, y);
+                    } else {
+                        this.ctx.lineTo(x, y);
+                    }
+                }
+                
+                this.ctx.closePath();
+                
+                const gradient = this.ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, baseRadius + 100);
+                gradient.addColorStop(0, isBeat ? 'rgba(93, 92, 222, 0.8)' : 'rgba(93, 92, 222, 0.3)');
+                gradient.addColorStop(1, 'rgba(147, 51, 234, 0)');
+                
+                this.ctx.strokeStyle = gradient;
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+            }
+            
+            drawBeatParticles(isBeat) {
+                const rect = this.canvas.getBoundingClientRect();
+                
+                // Add new particles on beat
+                if (isBeat) {
+                    for (let i = 0; i < 20; i++) {
+                        this.particles.push({
+                            x: rect.width / 2,
+                            y: rect.height / 2,
+                            vx: (Math.random() - 0.5) * 10,
+                            vy: (Math.random() - 0.5) * 10,
+                            life: 1.0,
+                            size: Math.random() * 5 + 2
+                        });
+                    }
+                }
+                
+                // Update and draw particles
+                this.particles = this.particles.filter(particle => {
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+                    particle.life -= 0.02;
+                    particle.vx *= 0.98;
+                    particle.vy *= 0.98;
+                    
+                    if (particle.life > 0) {
+                        this.ctx.globalAlpha = particle.life;
+                        this.ctx.fillStyle = `hsl(${280 + Math.random() * 80}, 70%, 60%)`;
+                        this.ctx.beginPath();
+                        this.ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        return true;
+                    }
+                    return false;
+                });
+                
+                this.ctx.globalAlpha = 1;
+                
+                // Draw frequency bars in background
+                this.drawFrequencyBars(false);
+            }
+            
+            drawWaveform(isBeat) {
+                const rect = this.canvas.getBoundingClientRect();
+                const centerY = rect.height / 2;
+                const sliceWidth = rect.width / this.dataArray.length;
+                
+                this.ctx.beginPath();
+                this.ctx.lineWidth = isBeat ? 4 : 2;
+                this.ctx.strokeStyle = isBeat ? '#5D5CDE' : '#9333EA';
+                
+                for (let i = 0; i < this.dataArray.length; i++) {
+                    const v = this.dataArray[i] / 128.0;
+                    const y = v * centerY / 2;
+                    const x = i * sliceWidth;
+                    
+                    if (i === 0) {
+                        this.ctx.moveTo(x, centerY + y);
+                    } else {
+                        this.ctx.lineTo(x, centerY + y);
+                    }
+                }
+                
+                this.ctx.stroke();
+                
+                // Mirror waveform
+                this.ctx.beginPath();
+                for (let i = 0; i < this.dataArray.length; i++) {
+                    const v = this.dataArray[i] / 128.0;
+                    const y = v * centerY / 2;
+                    const x = i * sliceWidth;
+                    
+                    if (i === 0) {
+                        this.ctx.moveTo(x, centerY - y);
+                    } else {
+                        this.ctx.lineTo(x, centerY - y);
+                    }
+                }
+                this.ctx.stroke();
+            }
+        }
+        
+        // Initialize visualizer
+        const visualizer = new MusicVisualizer();
+    </script>
+</body>
+</html>

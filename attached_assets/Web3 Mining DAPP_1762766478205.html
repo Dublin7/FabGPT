@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Web3 Mining Protocol - Advanced</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.1/ethers.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 100%);
+      color: #e2e2e2;
+      min-height: 100vh;
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
+      transition: all 0.3s ease;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.4);
+    }
+    .btn-secondary {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 4px 15px rgba(5, 150, 105, 0.3);
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3);
+    }
+    .btn-warning {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      box-shadow: 0 4px 15px rgba(217, 119, 6, 0.3);
+    }
+    .mining-animation {
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    @keyframes sparkle {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.1) rotate(180deg); }
+    }
+    .sparkle-animation {
+      animation: sparkle 1.5s infinite;
+    }
+    .status-online { color: #10b981; }
+    .status-offline { color: #ef4444; }
+    .hash-display {
+      font-family: 'Courier New', monospace;
+      font-size: 0.8rem;
+      word-break: break-all;
+    }
+    .stat-card {
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.1), rgba(168, 85, 247, 0.1));
+      border: 1px solid rgba(124, 58, 237, 0.3);
+    }
+    .achievement-badge {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #1f2937;
+      animation: sparkle 2s infinite;
+    }
+    .pool-card {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    .pool-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 25px rgba(124, 58, 237, 0.2);
+    }
+    .pool-selected {
+      border: 2px solid #7c3aed;
+      background: rgba(124, 58, 237, 0.1);
+    }
+    .nav-tabs {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .nav-tab {
+      padding: 12px 24px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.3s ease;
+    }
+    .nav-tab.active {
+      color: #a855f7;
+      border-bottom-color: #a855f7;
+    }
+    .nav-tab:hover {
+      color: #c084fc;
+    }
+    .market-ticker {
+      animation: scroll-left 30s linear infinite;
+    }
+    @keyframes scroll-left {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 1000;
+      max-width: 400px;
+      transform: translateX(450px);
+      transition: transform 0.3s ease;
+    }
+    .notification.show {
+      transform: translateX(0);
+    }
+    .rainbow-text {
+      background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57, #ff9ff3);
+      background-size: 400% 400%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: rainbow 3s ease-in-out infinite;
+    }
+    @keyframes rainbow {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    .temperature-indicator {
+      width: 100px;
+      height: 6px;
+      background: linear-gradient(to right, #10b981, #f59e0b, #ef4444);
+      border-radius: 3px;
+    }
+    .temp-marker {
+      width: 2px;
+      height: 10px;
+      background: white;
+      margin-top: -2px;
+      transition: margin-left 0.3s ease;
+    }
+  </style>
+</head>
+<body class="p-4">
+  <!-- Notification Container -->
+  <div id="notification-container"></div>
+
+  <!-- Market Ticker -->
+  <div class="glass-panel mb-4 p-2 overflow-hidden">
+    <div class="market-ticker text-sm text-gray-400">
+      <span>🚀 ETH: $3,245.67 (+2.4%) | BTC: $67,890.12 (+1.8%) | Mining Pools Active: 247 | Global Hashrate: 890.5 TH/s | Next Halving: 142 days</span>
+    </div>
+  </div>
+
+  <div class="max-w-6xl mx-auto">
+    <header class="text-center mb-8">
+      <h1 class="text-5xl font-bold rainbow-text mb-2">
+        ⚡ Web3 Mining Protocol ⚡
+      </h1>
+      <p class="text-gray-400 text-lg">Advanced Decentralized Mining with Smart Pools & AI Analytics</p>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs mb-6">
+      <div class="flex space-x-0">
+        <div class="nav-tab active" data-tab="mining">🚀 Mining</div>
+        <div class="nav-tab" data-tab="pools">🏊‍♂️ Pools</div>
+        <div class="nav-tab" data-tab="analytics">📊 Analytics</div>
+        <div class="nav-tab" data-tab="achievements">🏆 Achievements</div>
+        <div class="nav-tab" data-tab="settings">⚙️ Settings</div>
+      </div>
+    </div>
+
+    <!-- Mining Tab -->
+    <div id="tab-mining" class="tab-content">
+      <!-- Wallet Connection Panel -->
+      <div class="glass-panel rounded-xl p-6 mb-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold">🔗 Wallet Connection</h2>
+          <div id="connection-status" class="flex items-center gap-2">
+            <div id="status-dot" class="w-3 h-3 rounded-full status-offline"></div>
+            <span id="status-text">Disconnected</span>
+          </div>
+        </div>
+        
+        <div id="wallet-section">
+          <button id="connect-wallet" class="btn-primary px-6 py-3 rounded-lg font-semibold">
+            Connect MetaMask
+          </button>
+          <div id="wallet-info" class="hidden">
+            <div class="bg-gray-800 rounded-lg p-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <p class="text-sm text-gray-400 mb-1">Connected Account:</p>
+                  <p id="wallet-address" class="font-mono text-sm break-all"></p>
+                </div>
+                <div>
+                  <p class="text-sm text-gray-400 mb-1">Balance:</p>
+                  <p id="wallet-balance" class="font-semibold text-green-400"></p>
+                </div>
+                <div>
+                  <p class="text-sm text-gray-400 mb-1">Miner Level:</p>
+                  <p id="miner-level" class="font-semibold text-purple-400">Novice (Lvl 1)</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mining Stats Dashboard -->
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
+        <div class="stat-card rounded-xl p-4 text-center">
+          <div class="text-2xl font-bold text-purple-400" id="hashrate">0</div>
+          <div class="text-sm text-gray-400">MH/s</div>
+        </div>
+        <div class="stat-card rounded-xl p-4 text-center">
+          <div class="text-2xl font-bold text-green-400" id="blocks-mined">0</div>
+          <div class="text-sm text-gray-400">Blocks Found</div>
+        </div>
+        <div class="stat-card rounded-xl p-4 text-center">
+          <div class="text-2xl font-bold text-yellow-400" id="total-rewards">0.0000</div>
+          <div class="text-sm text-gray-400">ETH Earned</div>
+        </div>
+        <div class="stat-card rounded-xl p-4 text-center">
+          <div class="text-2xl font-bold text-blue-400" id="mining-time">0:00</div>
+          <div class="text-sm text-gray-400">Runtime</div>
+        </div>
+        <div class="stat-card rounded-xl p-4 text-center">
+          <div class="text-2xl font-bold text-red-400" id="gpu-temp">45°C</div>
+          <div class="text-sm text-gray-400">GPU Temp</div>
+        </div>
+        <div class="stat-card rounded-xl p-4 text-center">
+          <div class="text-2xl font-bold text-indigo-400" id="efficiency">98.5%</div>
+          <div class="text-sm text-gray-400">Efficiency</div>
+        </div>
+      </div>
+
+      <!-- Hardware Monitor -->
+      <div class="glass-panel rounded-xl p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4">🖥️ Hardware Monitor</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-gray-800 rounded-lg p-4">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-sm font-medium">GPU Temperature</span>
+              <span id="gpu-temp-display" class="text-sm">45°C</span>
+            </div>
+            <div class="temperature-indicator">
+              <div id="temp-marker" class="temp-marker" style="margin-left: 25px;"></div>
+            </div>
+          </div>
+          <div class="bg-gray-800 rounded-lg p-4">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-sm font-medium">Power Consumption</span>
+              <span id="power-usage">250W</span>
+            </div>
+            <div class="w-full bg-gray-600 rounded-full h-2">
+              <div id="power-bar" class="h-2 bg-yellow-500 rounded-full" style="width: 62%"></div>
+            </div>
+          </div>
+          <div class="bg-gray-800 rounded-lg p-4">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-sm font-medium">Memory Usage</span>
+              <span id="memory-usage">8.2GB / 12GB</span>
+            </div>
+            <div class="w-full bg-gray-600 rounded-full h-2">
+              <div id="memory-bar" class="h-2 bg-blue-500 rounded-full" style="width: 68%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mining Control Panel -->
+      <div class="glass-panel rounded-xl p-6 mb-6">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-xl font-semibold">⛏️ Mining Control</h2>
+          <div id="mining-status" class="px-4 py-2 rounded-lg bg-gray-800 text-sm">
+            Status: <span id="status">Idle</span>
+          </div>
+        </div>
+
+        <!-- Advanced Settings -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div>
+            <label class="block text-sm font-medium mb-2">Mining Network:</label>
+            <select id="mining-network" class="w-full p-3 rounded-lg bg-gray-800 border border-purple-500/30 focus:border-purple-500">
+              <option value="sepolia">Sepolia Testnet</option>
+              <option value="goerli">Goerli Testnet</option>
+              <option value="mumbai">Polygon Mumbai</option>
+              <option value="bsc-testnet">BSC Testnet</option>
+              <option value="ethereum">Ethereum Mainnet 🚀</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Algorithm:</label>
+            <select id="mining-algorithm" class="w-full p-3 rounded-lg bg-gray-800 border border-purple-500/30">
+              <option value="ethash">Ethash</option>
+              <option value="sha256">SHA-256</option>
+              <option value="scrypt">Scrypt</option>
+              <option value="x11">X11</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Overclock Level:</label>
+            <select id="overclock-level" class="w-full p-3 rounded-lg bg-gray-800 border border-purple-500/30">
+              <option value="conservative">Conservative (+5%)</option>
+              <option value="moderate">Moderate (+10%)</option>
+              <option value="aggressive">Aggressive (+15%)</option>
+              <option value="extreme">Extreme (+20%) ⚠️</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Auto-Tuning:</label>
+            <select id="auto-tuning" class="w-full p-3 rounded-lg bg-gray-800 border border-purple-500/30">
+              <option value="disabled">Disabled</option>
+              <option value="efficiency">Max Efficiency</option>
+              <option value="performance">Max Performance</option>
+              <option value="balanced">Balanced</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Progress Bars -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <div>
+            <div class="flex justify-between text-sm mb-2">
+              <span>Block Progress</span>
+              <span id="progress-text">0%</span>
+            </div>
+            <div class="w-full bg-gray-700 rounded-full h-4 overflow-hidden">
+              <div id="mining-progress" class="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-sm mb-2">
+              <span>Daily Target</span>
+              <span id="daily-progress-text">0%</span>
+            </div>
+            <div class="w-full bg-gray-700 rounded-full h-4 overflow-hidden">
+              <div id="daily-progress" class="h-full bg-gradient-to-r from-green-500 to-blue-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="flex gap-4 mb-6">
+          <button id="start-mining" class="btn-primary flex-1 py-3 px-6 rounded-lg font-semibold">
+            🚀 Start Mining
+          </button>
+          <button id="stop-mining" class="btn-danger flex-1 py-3 px-6 rounded-lg font-semibold hidden">
+            ⏹️ Stop Mining
+          </button>
+          <button id="auto-mine" class="btn-secondary py-3 px-6 rounded-lg font-semibold">
+            🤖 Auto Mine
+          </button>
+          <button id="boost-mining" class="btn-warning py-3 px-6 rounded-lg font-semibold">
+            ⚡ Boost (5min)
+          </button>
+        </div>
+
+        <!-- Current Block Info -->
+        <div id="current-block" class="bg-gray-800 rounded-lg p-4 hidden">
+          <h3 class="font-semibold mb-2">Current Block Mining:</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div>
+              <div>Block #: <span id="block-number" class="font-mono">-</span></div>
+              <div>Nonce: <span id="current-nonce" class="font-mono">0</span></div>
+              <div>Shares: <span id="shares-found" class="font-mono">0</span></div>
+            </div>
+            <div>
+              <div>Target Hash: <span id="target-hash" class="hash-display">-</span></div>
+              <div>Current Hash: <span id="current-hash" class="hash-display">-</span></div>
+              <div>Estimated: <span id="block-eta">-</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Blocks -->
+      <div class="glass-panel rounded-xl p-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold">📦 Recent Blocks</h2>
+          <button id="clear-blocks" class="text-sm text-gray-400 hover:text-red-400">Clear History</button>
+        </div>
+        <div id="recent-blocks" class="space-y-3">
+          <div class="text-center text-gray-400 py-8">
+            No blocks mined yet. Start mining to see results!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mining Pools Tab -->
+    <div id="tab-pools" class="tab-content hidden">
+      <div class="glass-panel rounded-xl p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4">🏊‍♂️ Mining Pools</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="mining-pools">
+          <!-- Pools will be populated by JavaScript -->
+        </div>
+      </div>
+
+      <!-- Pool Statistics -->
+      <div class="glass-panel rounded-xl p-6">
+        <h2 class="text-xl font-semibold mb-4">📊 Pool Performance</h2>
+        <div class="bg-gray-800 rounded-lg p-4">
+          <canvas id="pool-chart" width="400" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analytics Tab -->
+    <div id="tab-analytics" class="tab-content hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- Hashrate Chart -->
+        <div class="glass-panel rounded-xl p-6">
+          <h3 class="text-lg font-semibold mb-4">📈 Hashrate History</h3>
+          <div class="bg-gray-800 rounded-lg p-4">
+            <canvas id="hashrate-chart" width="400" height="200"></canvas>
+          </div>
+        </div>
+
+        <!-- Revenue Chart -->
+        <div class="glass-panel rounded-xl p-6">
+          <h3 class="text-lg font-semibold mb-4">💰 Revenue Analytics</h3>
+          <div class="bg-gray-800 rounded-lg p-4">
+            <canvas id="revenue-chart" width="400" height="200"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Stats -->
+      <div class="glass-panel rounded-xl p-6">
+        <h3 class="text-lg font-semibold mb-4">📊 Detailed Analytics</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-gray-800 rounded-lg p-4">
+            <h4 class="font-medium mb-3">Mining Efficiency</h4>
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between"><span>Accepted Shares:</span><span class="text-green-400">1,247</span></div>
+              <div class="flex justify-between"><span>Rejected Shares:</span><span class="text-red-400">23</span></div>
+              <div class="flex justify-between"><span>Stale Shares:</span><span class="text-yellow-400">8</span></div>
+              <div class="flex justify-between"><span>Efficiency:</span><span class="text-blue-400">98.5%</span></div>
+            </div>
+          </div>
+          <div class="bg-gray-800 rounded-lg p-4">
+            <h4 class="font-medium mb-3">Power & Profitability</h4>
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between"><span>Power Cost:</span><span class="text-red-400">$0.12/kWh</span></div>
+              <div class="flex justify-between"><span>Daily Power:</span><span class="text-orange-400">6 kWh</span></div>
+              <div class="flex justify-between"><span>Revenue/Day:</span><span class="text-green-400">$12.45</span></div>
+              <div class="flex justify-between"><span>Profit/Day:</span><span class="text-blue-400">$9.73</span></div>
+            </div>
+          </div>
+          <div class="bg-gray-800 rounded-lg p-4">
+            <h4 class="font-medium mb-3">Performance Metrics</h4>
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between"><span>Uptime:</span><span class="text-green-400">99.2%</span></div>
+              <div class="flex justify-between"><span>Avg Temp:</span><span class="text-yellow-400">67°C</span></div>
+              <div class="flex justify-between"><span>Fan Speed:</span><span class="text-blue-400">75%</span></div>
+              <div class="flex justify-between"><span>Memory Clock:</span><span class="text-purple-400">+800MHz</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Achievements Tab -->
+    <div id="tab-achievements" class="tab-content hidden">
+      <div class="glass-panel rounded-xl p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4">🏆 Mining Achievements</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="achievements-grid">
+          <!-- Achievements will be populated by JavaScript -->
+        </div>
+      </div>
+
+      <!-- Miner Level Progress -->
+      <div class="glass-panel rounded-xl p-6">
+        <h2 class="text-xl font-semibold mb-4">⚡ Miner Level Progress</h2>
+        <div class="bg-gray-800 rounded-lg p-6">
+          <div class="flex justify-between items-center mb-4">
+            <div>
+              <h3 class="text-lg font-semibold">Level <span id="current-level">1</span> - Novice Miner</h3>
+              <p class="text-sm text-gray-400">Experience: <span id="current-xp">150</span> / <span id="next-level-xp">500</span> XP</p>
+            </div>
+            <div class="text-right">
+              <div class="text-2xl">⛏️</div>
+            </div>
+          </div>
+          <div class="w-full bg-gray-700 rounded-full h-4 mb-4">
+            <div id="xp-progress" class="h-4 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full transition-all duration-500" style="width: 30%"></div>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div class="text-center">
+              <div class="font-semibold text-green-400">12</div>
+              <div class="text-gray-400">Blocks Found</div>
+            </div>
+            <div class="text-center">
+              <div class="font-semibold text-blue-400">48hrs</div>
+              <div class="text-gray-400">Mining Time</div>
+            </div>
+            <div class="text-center">
+              <div class="font-semibold text-yellow-400">0.0125</div>
+              <div class="text-gray-400">ETH Earned</div>
+            </div>
+            <div class="text-center">
+              <div class="font-semibold text-purple-400">3</div>
+              <div class="text-gray-400">Achievements</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div id="tab-settings" class="tab-content hidden">
+      <div class="glass-panel rounded-xl p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4">⚙️ Mining Settings</h2>
+        <div class="space-y-6">
+          <!-- Performance Settings -->
+          <div>
+            <h3 class="font-medium mb-3">Performance Optimization</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-2">CPU Mining Threads:</label>
+                <input type="range" min="1" max="16" value="8" id="cpu-threads" class="w-full">
+                <div class="text-xs text-gray-400 mt-1">Threads: <span id="cpu-threads-value">8</span></div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Memory Allocation (GB):</label>
+                <input type="range" min="1" max="32" value="8" id="memory-allocation" class="w-full">
+                <div class="text-xs text-gray-400 mt-1">Memory: <span id="memory-value">8</span> GB</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notification Settings -->
+          <div>
+            <h3 class="font-medium mb-3">Notifications</h3>
+            <div class="space-y-3">
+              <label class="flex items-center">
+                <input type="checkbox" id="notify-blocks" checked class="mr-3">
+                <span>Notify on block found</span>
+              </label>
+              <label class="flex items-center">
+                <input type="checkbox" id="notify-errors" checked class="mr-3">
+                <span>Notify on mining errors</span>
+              </label>
+              <label class="flex items-center">
+                <input type="checkbox" id="notify-temp" class="mr-3">
+                <span>Notify on high temperature</span>
+              </label>
+              <label class="flex items-center">
+                <input type="checkbox" id="notify-achievements" checked class="mr-3">
+                <span>Notify on achievements</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Safety Settings -->
+          <div>
+            <h3 class="font-medium mb-3">Safety & Limits</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-2">Max GPU Temp (°C):</label>
+                <input type="number" min="60" max="90" value="80" id="max-temp" class="w-full p-2 rounded bg-gray-800 border border-purple-500/30">
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Auto-stop on overheat:</label>
+                <input type="checkbox" id="auto-stop-temp" checked class="w-4 h-4">
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Max Power Draw (W):</label>
+                <input type="number" min="100" max="500" value="300" id="max-power" class="w-full p-2 rounded bg-gray-800 border border-purple-500/30">
+              </div>
+            </div>
+          </div>
+
+          <!-- Theme Settings -->
+          <div>
+            <h3 class="font-medium mb-3">Appearance</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-2">Theme:</label>
+                <select id="theme-selector" class="w-full p-3 rounded-lg bg-gray-800 border border-purple-500/30">
+                  <option value="dark">Dark (Default)</option>
+                  <option value="cyber">Cyberpunk</option>
+                  <option value="matrix">Matrix</option>
+                  <option value="neon">Neon</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Animation Level:</label>
+                <select id="animation-level" class="w-full p-3 rounded-lg bg-gray-800 border border-purple-500/30">
+                  <option value="full">Full Animations</option>
+                  <option value="reduced">Reduced Motion</option>
+                  <option value="none">No Animations</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backup & Export -->
+      <div class="glass-panel rounded-xl p-6">
+        <h2 class="text-xl font-semibold mb-4">💾 Data Management</h2>
+        <div class="flex flex-wrap gap-4">
+          <button id="export-data" class="btn-secondary px-4 py-2 rounded-lg">
+            📤 Export Mining Data
+          </button>
+          <button id="import-data" class="btn-primary px-4 py-2 rounded-lg">
+            📥 Import Configuration
+          </button>
+          <button id="reset-data" class="btn-danger px-4 py-2 rounded-lg">
+            🗑️ Reset All Data
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Faucet Links -->
+    <div id="faucet-info" class="glass-panel rounded-xl p-4 mt-6 text-center">
+      <p class="text-sm text-gray-400 mb-2">Need testnet tokens? 💧</p>
+      <div id="faucet-links" class="flex flex-wrap justify-center gap-4">
+        <!-- Faucet links will be populated based on selected network -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    class EnhancedMiningDApp {
+      constructor() {
+        this.provider = null;
+        this.signer = null;
+        this.account = null;
+        this.isMining = false;
+        this.miningInterval = null;
+        this.startTime = null;
+        this.currentNonce = 0;
+        this.blocksFound = 0;
+        this.totalRewards = 0;
+        this.currentHashrate = 0;
+        this.timerInterval = null;
+        this.sharesFound = 0;
+        this.gpuTemp = 45;
+        this.powerUsage = 250;
+        this.memoryUsage = 8.2;
+        this.minerLevel = 1;
+        this.minerXP = 150;
+        this.achievements = [];
+        this.selectedPool = 'quantum-pool';
+        this.isAutoMining = false;
+        this.boostActive = false;
+        this.dailyTarget = 5;
+        this.dailyProgress = 0;
+
+        this.networkConfig = {
+          sepolia: {
+            name: 'Sepolia Testnet',
+            chainId: 11155111,
+            rpcUrl: 'https://sepolia.infura.io/v3/YOUR_KEY',
+            blockReward: 0.0025,
+            faucets: ['https://sepoliafaucet.com/', 'https://faucet.sepolia.dev/']
+          },
+          goerli: {
+            name: 'Goerli Testnet', 
+            chainId: 5,
+            rpcUrl: 'https://goerli.infura.io/v3/YOUR_KEY',
+            blockReward: 0.003,
+            faucets: ['https://goerlifaucet.com/']
+          },
+          mumbai: {
+            name: 'Polygon Mumbai',
+            chainId: 80001,
+            rpcUrl: 'https://rpc-mumbai.maticvigil.com/',
+            blockReward: 0.05,
+            faucets: ['https://faucet.polygon.technology/']
+          },
+          'bsc-testnet': {
+            name: 'BSC Testnet',
+            chainId: 97,
+            rpcUrl: 'https://data-seed-prebsc-1-s1.binance.org:8545/',
+            blockReward: 0.004,
+            faucets: ['https://testnet.binance.org/faucet-smart']
+          },
+          ethereum: {
+            name: 'Ethereum Mainnet',
+            chainId: 1,
+            rpcUrl: 'https://mainnet.infura.io/v3/YOUR_KEY',
+            blockReward: 2.1,
+            faucets: []
+          }
+        };
+
+        this.miningPools = [
+          {
+            id: 'quantum-pool',
+            name: '🚀 Quantum Pool',
+            fee: '1.0%',
+            hashrate: '2.5 TH/s',
+            miners: 12847,
+            efficiency: 99.2,
+            payout: '0.01 ETH',
+            description: 'AI-optimized mining with quantum acceleration'
+          },
+          {
+            id: 'cyber-mine',
+            name: '🌐 CyberMine',
+            fee: '1.5%',
+            hashrate: '1.8 TH/s',
+            miners: 9632,
+            efficiency: 98.7,
+            payout: '0.005 ETH',
+            description: 'Cyberpunk-themed pool with neon aesthetics'
+          },
+          {
+            id: 'eco-pool',
+            name: '🌱 EcoPool',
+            fee: '0.5%',
+            hashrate: '3.1 TH/s',
+            miners: 15234,
+            efficiency: 97.8,
+            payout: '0.02 ETH',
+            description: 'Carbon-neutral mining powered by renewable energy'
+          },
+          {
+            id: 'speed-demon',
+            name: '⚡ Speed Demon',
+            fee: '2.0%',
+            hashrate: '4.2 TH/s',
+            miners: 8945,
+            efficiency: 99.5,
+            payout: '0.001 ETH',
+            description: 'Ultra-fast payouts with maximum performance'
+          },
+          {
+            id: 'diamond-hands',
+            name: '💎 Diamond Hands',
+            fee: '0.8%',
+            hashrate: '2.9 TH/s',
+            miners: 11567,
+            efficiency: 98.3,
+            payout: '0.1 ETH',
+            description: 'HODL-friendly pool for long-term miners'
+          },
+          {
+            id: 'moon-base',
+            name: '🌙 Moon Base',
+            fee: '1.2%',
+            hashrate: '1.6 TH/s',
+            miners: 7823,
+            efficiency: 97.9,
+            payout: '0.05 ETH',
+            description: 'To the moon and beyond! Space-themed mining'
+          }
+        ];
+
+        this.achievementsList = [
+          {
+            id: 'first-block',
+            name: '⛏️ First Strike',
+            description: 'Mine your first block',
+            unlocked: false,
+            xp: 100
+          },
+          {
+            id: 'speed-demon',
+            name: '💨 Speed Demon',
+            description: 'Achieve 5+ MH/s hashrate',
+            unlocked: false,
+            xp: 150
+          },
+          {
+            id: 'marathon-miner',
+            name: '🏃‍♂️ Marathon Miner',
+            description: 'Mine continuously for 24 hours',
+            unlocked: false,
+            xp: 300
+          },
+          {
+            id: 'block-hunter',
+            name: '🎯 Block Hunter',
+            description: 'Find 10 blocks',
+            unlocked: false,
+            xp: 200
+          },
+          {
+            id: 'efficiency-expert',
+            name: '🎯 Efficiency Expert',
+            description: 'Maintain 99%+ efficiency for 1 hour',
+            unlocked: false,
+            xp: 250
+          },
+          {
+            id: 'cool-runner',
+            name: '❄️ Cool Runner',
+            description: 'Keep GPU under 60°C while mining',
+            unlocked: false,
+            xp: 180
+          },
+          {
+            id: 'crypto-millionaire',
+            name: '💰 Crypto Millionaire',
+            description: 'Earn 1+ ETH total',
+            unlocked: false,
+            xp: 500
+          },
+          {
+            id: 'pool-hopper',
+            name: '🏊‍♂️ Pool Hopper',
+            description: 'Try 3 different mining pools',
+            unlocked: false,
+            xp: 120
+          }
+        ];
+
+        this.initializeElements();
+        this.bindEvents();
+        this.initializeCharts();
+        this.updateFaucetLinks();
+        this.populatePools();
+        this.populateAchievements();
+        this.startHardwareMonitoring();
+        this.loadUserData();
+      }
+
+      initializeElements() {
+        this.elements = {
+          connectWallet: document.getElementById('connect-wallet'),
+          walletInfo: document.getElementById('wallet-info'),
+          walletAddress: document.getElementById('wallet-address'),
+          walletBalance: document.getElementById('wallet-balance'),
+          statusDot: document.getElementById('status-dot'),
+          statusText: document.getElementById('status-text'),
+          miningNetwork: document.getElementById('mining-network'),
+          startMining: document.getElementById('start-mining'),
+          stopMining: document.getElementById('stop-mining'),
+          autoMine: document.getElementById('auto-mine'),
+          boostMining: document.getElementById('boost-mining'),
+          miningProgress: document.getElementById('mining-progress'),
+          progressText: document.getElementById('progress-text'),
+          dailyProgress: document.getElementById('daily-progress'),
+          dailyProgressText: document.getElementById('daily-progress-text'),
+          status: document.getElementById('status'),
+          hashrate: document.getElementById('hashrate'),
+          blocksMined: document.getElementById('blocks-mined'),
+          totalRewards: document.getElementById('total-rewards'),
+          miningTime: document.getElementById('mining-time'),
+          gpuTempDisplay: document.getElementById('gpu-temp-display'),
+          gpuTemp: document.getElementById('gpu-temp'),
+          efficiency: document.getElementById('efficiency'),
+          powerUsage: document.getElementById('power-usage'),
+          memoryUsage: document.getElementById('memory-usage'),
+          currentBlock: document.getElementById('current-block'),
+          blockNumber: document.getElementById('block-number'),
+          currentNonce: document.getElementById('current-nonce'),
+          sharesFound: document.getElementById('shares-found'),
+          targetHash: document.getElementById('target-hash'),
+          currentHash: document.getElementById('current-hash'),
+          blockEta: document.getElementById('block-eta'),
+          recentBlocks: document.getElementById('recent-blocks'),
+          faucetLinks: document.getElementById('faucet-links'),
+          minerLevel: document.getElementById('miner-level'),
+          currentLevel: document.getElementById('current-level'),
+          currentXp: document.getElementById('current-xp'),
+          nextLevelXp: document.getElementById('next-level-xp'),
+          xpProgress: document.getElementById('xp-progress')
+        };
+      }
+
+      bindEvents() {
+        // Wallet connection
+        this.elements.connectWallet.addEventListener('click', () => this.connectWallet());
+        
+        // Mining controls
+        this.elements.startMining.addEventListener('click', () => this.startMining());
+        this.elements.stopMining.addEventListener('click', () => this.stopMining());
+        this.elements.autoMine.addEventListener('click', () => this.toggleAutoMining());
+        this.elements.boostMining.addEventListener('click', () => this.activateBoost());
+        
+        // Network changes
+        this.elements.miningNetwork.addEventListener('change', () => this.updateFaucetLinks());
+
+        // Tab navigation
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+          tab.addEventListener('click', (e) => this.switchTab(e.target.dataset.tab));
+        });
+
+        // Settings sliders
+        const cpuThreads = document.getElementById('cpu-threads');
+        const memoryAllocation = document.getElementById('memory-allocation');
+        
+        cpuThreads?.addEventListener('input', (e) => {
+          document.getElementById('cpu-threads-value').textContent = e.target.value;
+        });
+        
+        memoryAllocation?.addEventListener('input', (e) => {
+          document.getElementById('memory-value').textContent = e.target.value;
+        });
+
+        // Data management buttons
+        document.getElementById('export-data')?.addEventListener('click', () => this.exportData());
+        document.getElementById('import-data')?.addEventListener('click', () => this.importData());
+        document.getElementById('reset-data')?.addEventListener('click', () => this.resetData());
+        document.getElementById('clear-blocks')?.addEventListener('click', () => this.clearBlockHistory());
+
+        // Check if wallet is already connected
+        if (typeof window.ethereum !== 'undefined') {
+          window.ethereum.request({method: 'eth_accounts'})
+            .then(accounts => {
+              if (accounts.length > 0) {
+                this.connectWallet();
+              }
+            });
+        }
+      }
+
+      async connectWallet() {
+        if (typeof window.ethereum === 'undefined') {
+          this.showNotification('Please install MetaMask to use this dApp!', 'error');
+          return;
+        }
+
+        try {
+          const accounts = await window.ethereum.request({
+            method: 'eth_requestAccounts'
+          });
+
+          this.provider = new ethers.BrowserProvider(window.ethereum);
+          this.signer = await this.provider.getSigner();
+          this.account = accounts[0];
+
+          // Update UI
+          this.elements.connectWallet.classList.add('hidden');
+          this.elements.walletInfo.classList.remove('hidden');
+          this.elements.walletAddress.textContent = this.account;
+          this.elements.statusDot.classList.remove('status-offline');
+          this.elements.statusDot.classList.add('status-online');
+          this.elements.statusText.textContent = 'Connected';
+
+          // Get balance
+          const balance = await this.provider.getBalance(this.account);
+          this.elements.walletBalance.textContent = `${ethers.formatEther(balance)} ETH`;
+
+          this.showNotification('Wallet connected successfully! 🎉', 'success');
+
+        } catch (error) {
+          console.error('Failed to connect wallet:', error);
+          this.showNotification('Failed to connect wallet. Please try again.', 'error');
+        }
+      }
+
+      switchTab(tabName) {
+        // Hide all tab contents
+        document.querySelectorAll('.tab-content').forEach(tab => {
+          tab.classList.add('hidden');
+        });
+        
+        // Remove active class from all tabs
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+          tab.classList.remove('active');
+        });
+        
+        // Show selected tab and mark as active
+        document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+        document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+      }
+
+      populatePools() {
+        const poolsContainer = document.getElementById('mining-pools');
+        poolsContainer.innerHTML = '';
+
+        this.miningPools.forEach(pool => {
+          const poolCard = document.createElement('div');
+          poolCard.className = `pool-card glass-panel rounded-xl p-4 ${pool.id === this.selectedPool ? 'pool-selected' : ''}`;
+          poolCard.innerHTML = `
+            <div class="flex justify-between items-start mb-3">
+              <h3 class="font-semibold">${pool.name}</h3>
+              <span class="text-xs bg-purple-600 px-2 py-1 rounded">${pool.fee}</span>
+            </div>
+            <p class="text-sm text-gray-400 mb-3">${pool.description}</p>
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between">
+                <span>Hashrate:</span>
+                <span class="text-green-400">${pool.hashrate}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Miners:</span>
+                <span class="text-blue-400">${pool.miners.toLocaleString()}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Efficiency:</span>
+                <span class="text-yellow-400">${pool.efficiency}%</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Min Payout:</span>
+                <span class="text-purple-400">${pool.payout}</span>
+              </div>
+            </div>
+          `;
+          
+          poolCard.addEventListener('click', () => {
+            this.selectPool(pool.id);
+          });
+          
+          poolsContainer.appendChild(poolCard);
+        });
+      }
+
+      selectPool(poolId) {
+        this.selectedPool = poolId;
+        this.populatePools();
+        const pool = this.miningPools.find(p => p.id === poolId);
+        this.showNotification(`Joined ${pool.name}! 🏊‍♂️`, 'info');
+      }
+
+      populateAchievements() {
+        const achievementsGrid = document.getElementById('achievements-grid');
+        achievementsGrid.innerHTML = '';
+
+        this.achievementsList.forEach(achievement => {
+          const achievementCard = document.createElement('div');
+          achievementCard.className = `glass-panel rounded-xl p-4 ${achievement.unlocked ? 'border-yellow-400' : 'opacity-60'}`;
+          achievementCard.innerHTML = `
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-semibold ${achievement.unlocked ? 'text-yellow-400' : ''}">${achievement.name}</h3>
+              ${achievement.unlocked ? '<div class="achievement-badge px-2 py-1 rounded text-xs font-bold">UNLOCKED</div>' : ''}
+            </div>
+            <p class="text-sm text-gray-400 mb-2">${achievement.description}</p>
+            <div class="text-xs text-purple-400">+${achievement.xp} XP</div>
+          `;
+          
+          achievementsGrid.appendChild(achievementCard);
+        });
+      }
+
+      initializeCharts() {
+        // Hashrate Chart
+        const hashrateCtx = document.getElementById('hashrate-chart')?.getContext('2d');
+        if (hashrateCtx) {
+          this.hashrateChart = new Chart(hashrateCtx, {
+            type: 'line',
+            data: {
+              labels: Array.from({length: 20}, (_, i) => `${i}m`),
+              datasets: [{
+                label: 'Hashrate (MH/s)',
+                data: Array.from({length: 20}, () => Math.random() * 3 + 1),
+                borderColor: '#a855f7',
+                backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                fill: true,
+                tension: 0.4
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: { beginAtZero: true },
+                x: { display: true }
+              },
+              plugins: { legend: { display: false } }
+            }
+          });
+        }
+
+        // Revenue Chart
+        const revenueCtx = document.getElementById('revenue-chart')?.getContext('2d');
+        if (revenueCtx) {
+          this.revenueChart = new Chart(revenueCtx, {
+            type: 'bar',
+            data: {
+              labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+              datasets: [{
+                label: 'Daily Revenue (ETH)',
+                data: [0.0025, 0.0031, 0.0028, 0.0035, 0.0029, 0.0041, 0.0038],
+                backgroundColor: 'rgba(16, 185, 129, 0.8)',
+                borderColor: '#10b981',
+                borderWidth: 1
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: { beginAtZero: true }
+              },
+              plugins: { legend: { display: false } }
+            }
+          });
+        }
+
+        // Pool Chart
+        const poolCtx = document.getElementById('pool-chart')?.getContext('2d');
+        if (poolCtx) {
+          this.poolChart = new Chart(poolCtx, {
+            type: 'doughnut',
+            data: {
+              labels: this.miningPools.map(p => p.name),
+              datasets: [{
+                data: this.miningPools.map(p => p.miners),
+                backgroundColor: [
+                  '#7c3aed', '#059669', '#dc2626', '#d97706', '#0ea5e9', '#8b5cf6'
+                ]
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  position: 'bottom'
+                }
+              }
+            }
+          });
+        }
+      }
+
+      startHardwareMonitoring() {
+        setInterval(() => {
+          // Simulate hardware metrics
+          if (this.isMining) {
+            this.gpuTemp = Math.min(85, this.gpuTemp + (Math.random() - 0.5) * 2);
+            this.powerUsage = 200 + Math.random() * 100;
+            this.memoryUsage = 6 + Math.random() * 4;
+          } else {
+            this.gpuTemp = Math.max(35, this.gpuTemp - 0.5);
+            this.powerUsage = 50 + Math.random() * 30;
+          }
+
+          // Update UI
+          this.elements.gpuTempDisplay.textContent = Math.round(this.gpuTemp) + '°C';
+          this.elements.gpuTemp.textContent = Math.round(this.gpuTemp) + '°C';
+          
+          // Update temperature marker
+          const tempPercent = Math.min(100, (this.gpuTemp - 30) / 60 * 100);
+          const tempMarker = document.getElementById('temp-marker');
+          if (tempMarker) {
+            tempMarker.style.marginLeft = tempPercent + 'px';
+          }
+
+          // Update power and memory bars
+          document.getElementById('power-usage').textContent = Math.round(this.powerUsage) + 'W';
+          document.getElementById('power-bar').style.width = (this.powerUsage / 400 * 100) + '%';
+          
+          document.getElementById('memory-usage').textContent = this.memoryUsage.toFixed(1) + 'GB / 12GB';
+          document.getElementById('memory-bar').style.width = (this.memoryUsage / 12 * 100) + '%';
+
+        }, 2000);
+      }
+
+      startMining() {
+        if (!this.account) {
+          this.showNotification('Please connect your wallet first! 👛', 'warning');
+          return;
+        }
+
+        this.isMining = true;
+        this.startTime = Date.now();
+        this.currentNonce = 0;
+        this.sharesFound = 0;
+        
+        const difficulty = document.getElementById('mining-difficulty')?.value || 'medium';
+        const difficultyMap = { easy: 3, medium: 4, hard: 5 };
+        const targetDifficulty = difficultyMap[difficulty];
+
+        // Update UI
+        this.elements.startMining.classList.add('hidden');
+        this.elements.stopMining.classList.remove('hidden');
+        this.elements.status.textContent = 'Mining... ⛏️';
+        this.elements.currentBlock.classList.remove('hidden');
+
+        // Generate block info
+        const blockNumber = Math.floor(Math.random() * 1000000) + 17500000;
+        const targetHash = this.generateTargetHash(targetDifficulty);
+        
+        this.elements.blockNumber.textContent = blockNumber.toLocaleString();
+        this.elements.targetHash.textContent = targetHash;
+
+        // Start mining simulation
+        this.miningInterval = setInterval(() => {
+          this.currentNonce++;
+          this.sharesFound += Math.random() < 0.1 ? 1 : 0;
+          
+          this.elements.currentNonce.textContent = this.currentNonce.toLocaleString();
+          this.elements.sharesFound.textContent = this.sharesFound;
+          
+          const currentHash = this.generateRandomHash();
+          this.elements.currentHash.textContent = currentHash;
+
+          // Calculate hashrate with boost effect
+          let baseHashrate = Math.random() * 2 + 0.5;
+          if (this.boostActive) {
+            baseHashrate *= 2.5;
+          }
+          
+          const overclockLevel = document.getElementById('overclock-level')?.value || 'conservative';
+          const overclockMultiplier = {
+            conservative: 1.05,
+            moderate: 1.10,
+            aggressive: 1.15,
+            extreme: 1.20
+          }[overclockLevel];
+          
+          this.currentHashrate = (baseHashrate * overclockMultiplier).toFixed(1);
+          this.elements.hashrate.textContent = this.currentHashrate;
+
+          // Update efficiency
+          const efficiency = (98 + Math.random() * 2).toFixed(1);
+          this.elements.efficiency.textContent = efficiency + '%';
+
+          // Update progress
+          const progress = Math.min((this.currentNonce / 1000) * 100, 99);
+          this.elements.miningProgress.style.width = progress + '%';
+          this.elements.progressText.textContent = progress.toFixed(1) + '%';
+
+          // Update ETA
+          const eta = Math.max(0, 1500 - this.currentNonce);
+          const etaMinutes = Math.floor(eta / 60);
+          const etaSeconds = eta % 60;
+          this.elements.blockEta.textContent = `${etaMinutes}:${etaSeconds.toString().padStart(2, '0')}`;
+
+          // Check achievements
+          this.checkAchievements();
+
+          // Check if we "found" a block
+          const findChance = difficulty === 'easy' ? 0.015 : difficulty === 'medium' ? 0.008 : 0.004;
+          if (this.boostActive) findChance *= 2;
+          
+          if (Math.random() < findChance || this.currentNonce >= 1500) {
+            this.blockFound(blockNumber, currentHash, targetHash);
+          }
+        }, 100);
+
+        // Start timer
+        this.timerInterval = setInterval(() => {
+          if (this.startTime) {
+            const elapsed = Date.now() - this.startTime;
+            const minutes = Math.floor(elapsed / 60000);
+            const seconds = Math.floor((elapsed % 60000) / 1000);
+            this.elements.miningTime.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+          }
+        }, 1000);
+
+        this.showNotification('Mining started! 🚀', 'success');
+      }
+
+      blockFound(blockNumber, hash, targetHash) {
+        this.blocksFound++;
+        const network = this.elements.miningNetwork.value;
+        const reward = this.networkConfig[network].blockReward;
+        
+        // Apply pool fee
+        const selectedPool = this.miningPools.find(p => p.id === this.selectedPool);
+        const poolFee = parseFloat(selectedPool.fee) / 100;
+        const actualReward = reward * (1 - poolFee);
+        
+        this.totalRewards += actualReward;
+        this.dailyProgress++;
+
+        // Add XP
+        const xpGain = 50 + Math.floor(Math.random() * 30);
+        this.addXP(xpGain);
+
+        // Update stats
+        this.elements.blocksMined.textContent = this.blocksFound;
+        this.elements.totalRewards.textContent = this.totalRewards.toFixed(6);
+        this.elements.miningProgress.style.width = '100%';
+        this.elements.progressText.textContent = '100%';
+
+        // Update daily progress
+        const dailyPercent = Math.min(100, (this.dailyProgress / this.dailyTarget) * 100);
+        this.elements.dailyProgress.style.width = dailyPercent + '%';
+        this.elements.dailyProgressText.textContent = dailyPercent.toFixed(1) + '%';
+
+        // Add to recent blocks
+        this.addRecentBlock(blockNumber, hash, actualReward, xpGain);
+
+        // Celebrate!
+        this.elements.status.textContent = 'Block Found! 🎉✨';
+        this.showNotification(`Block found! +${actualReward.toFixed(6)} ETH (+${xpGain} XP)`, 'success', 5000);
+        
+        setTimeout(() => {
+          if (this.isMining) {
+            this.elements.status.textContent = 'Mining... ⛏️';
+          }
+        }, 3000);
+
+        // Reset for next block
+        setTimeout(() => {
+          if (this.isMining) {
+            this.currentNonce = 0;
+            this.sharesFound = 0;
+            this.elements.miningProgress.style.width = '0%';
+            this.elements.progressText.textContent = '0%';
+            
+            const newBlockNumber = blockNumber + 1;
+            const newTargetHash = this.generateTargetHash();
+            this.elements.blockNumber.textContent = newBlockNumber.toLocaleString();
+            this.elements.targetHash.textContent = newTargetHash;
+          }
+        }, 2000);
+
+        // Check achievements
+        this.checkAchievements();
+      }
+
+      addRecentBlock(blockNumber, hash, reward, xp) {
+        const blockElement = document.createElement('div');
+        blockElement.className = 'bg-gray-800 rounded-lg p-4 border-l-4 border-green-500 animate-pulse';
+        blockElement.innerHTML = `
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="font-semibold text-green-400">Block #${blockNumber.toLocaleString()}</div>
+              <div class="text-sm text-gray-400 hash-display">${hash}</div>
+              <div class="text-xs text-gray-500 mt-1">
+                Nonce: ${this.currentNonce.toLocaleString()} | Shares: ${this.sharesFound} | Pool: ${this.miningPools.find(p => p.id === this.selectedPool).name}
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-yellow-400 font-semibold">+${reward.toFixed(6)} ETH</div>
+              <div class="text-purple-400 text-sm">+${xp} XP</div>
+              <div class="text-xs text-gray-500">${new Date().toLocaleTimeString()}</div>
+            </div>
+          </div>
+        `;
+
+        setTimeout(() => blockElement.classList.remove('animate-pulse'), 2000);
+
+        const recentBlocks = this.elements.recentBlocks;
+        if (recentBlocks.children.length === 1 && recentBlocks.children[0].textContent.includes('No blocks')) {
+          recentBlocks.innerHTML = '';
+        }
+
+        recentBlocks.insertBefore(blockElement, recentBlocks.firstChild);
+
+        // Keep only last 10 blocks
+        while (recentBlocks.children.length > 10) {
+          recentBlocks.removeChild(recentBlocks.lastChild);
+        }
+
+        this.saveUserData();
+      }
+
+      stopMining() {
+        this.isMining = false;
+        
+        if (this.miningInterval) {
+          clearInterval(this.miningInterval);
+          this.miningInterval = null;
+        }
+        
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
+
+        // Update UI
+        this.elements.startMining.classList.remove('hidden');
+        this.elements.stopMining.classList.add('hidden');
+        this.elements.status.textContent = 'Stopped';
+        this.elements.currentBlock.classList.add('hidden');
+        this.elements.miningProgress.style.width = '0%';
+        this.elements.progressText.textContent = '0%';
+        this.elements.hashrate.textContent = '0';
+
+        this.showNotification('Mining stopped ⏹️', 'info');
+      }
+
+      toggleAutoMining() {
+        this.isAutoMining = !this.isAutoMining;
+        const btn = this.elements.autoMine;
+        
+        if (this.isAutoMining) {
+          btn.textContent = '🤖 Auto: ON';
+          btn.classList.add('sparkle-animation');
+          this.showNotification('Auto-mining enabled! Will restart automatically after blocks.', 'info');
+          
+          if (!this.isMining) {
+            this.startMining();
+          }
+        } else {
+          btn.textContent = '🤖 Auto Mine';
+          btn.classList.remove('sparkle-animation');
+          this.showNotification('Auto-mining disabled', 'info');
+        }
+      }
+
+      activateBoost() {
+        if (this.boostActive) {
+          this.showNotification('Boost is already active! ⚡', 'warning');
+          return;
+        }
+
+        this.boostActive = true;
+        const btn = this.elements.boostMining;
+        btn.disabled = true;
+        btn.textContent = '⚡ Boosting...';
+        btn.classList.add('sparkle-animation');
+
+        this.showNotification('Mining boost activated! +150% hashrate for 5 minutes! 🚀', 'success');
+
+        setTimeout(() => {
+          this.boostActive = false;
+          btn.disabled = false;
+          btn.textContent = '⚡ Boost (5min)';
+          btn.classList.remove('sparkle-animation');
+          this.showNotification('Boost expired. Available again!', 'info');
+        }, 300000); // 5 minutes
+      }
+
+      checkAchievements() {
+        this.achievementsList.forEach(achievement => {
+          if (achievement.unlocked) return;
+
+          let shouldUnlock = false;
+
+          switch(achievement.id) {
+            case 'first-block':
+              shouldUnlock = this.blocksFound >= 1;
+              break;
+            case 'speed-demon':
+              shouldUnlock = parseFloat(this.currentHashrate) >= 5;
+              break;
+            case 'block-hunter':
+              shouldUnlock = this.blocksFound >= 10;
+              break;
+            case 'efficiency-expert':
+              shouldUnlock = parseFloat(this.elements.efficiency.textContent) >= 99;
+              break;
+            case 'cool-runner':
+              shouldUnlock = this.gpuTemp < 60 && this.isMining;
+              break;
+            case 'crypto-millionaire':
+              shouldUnlock = this.totalRewards >= 1;
+              break;
+          }
+
+          if (shouldUnlock) {
+            this.unlockAchievement(achievement);
+          }
+        });
+      }
+
+      unlockAchievement(achievement) {
+        achievement.unlocked = true;
+        this.addXP(achievement.xp);
+        this.populateAchievements();
+        
+        const notifyEnabled = document.getElementById('notify-achievements')?.checked;
+        if (notifyEnabled !== false) {
+          this.showNotification(
+            `🏆 Achievement Unlocked: ${achievement.name}! +${achievement.xp} XP`,
+            'achievement',
+            8000
+          );
+        }
+        
+        this.saveUserData();
+      }
+
+      addXP(amount) {
+        this.minerXP += amount;
+        
+        // Check for level up
+        const xpNeeded = this.minerLevel * 500;
+        if (this.minerXP >= xpNeeded) {
+          this.minerXP -= xpNeeded;
+          this.minerLevel++;
+          this.showNotification(`🎉 Level Up! You are now Level ${this.minerLevel}!`, 'success', 6000);
+        }
+
+        // Update UI
+        const nextLevelXP = this.minerLevel * 500;
+        this.elements.currentLevel.textContent = this.minerLevel;
+        this.elements.currentXp.textContent = this.minerXP;
+        this.elements.nextLevelXp.textContent = nextLevelXP;
+        this.elements.xpProgress.style.width = (this.minerXP / nextLevelXP * 100) + '%';
+        
+        const levelName = this.getLevelName(this.minerLevel);
+        this.elements.minerLevel.textContent = `${levelName} (Lvl ${this.minerLevel})`;
+
+        this.saveUserData();
+      }
+
+      getLevelName(level) {
+        if (level < 5) return 'Novice Miner';
+        if (level < 10) return 'Apprentice Miner';
+        if (level < 15) return 'Skilled Miner';
+        if (level < 20) return 'Expert Miner';
+        if (level < 30) return 'Master Miner';
+        if (level < 50) return 'Mining Legend';
+        return 'Mining God';
+      }
+
+      generateRandomHash(difficulty = 4) {
+        const chars = '0123456789abcdef';
+        let hash = '0x';
+        for (let i = 0; i < 64; i++) {
+          hash += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return hash;
+      }
+
+      generateTargetHash(difficulty = 4) {
+        return '0x' + '0'.repeat(difficulty) + 'f'.repeat(64 - difficulty);
+      }
+
+      updateFaucetLinks() {
+        const network = this.elements.miningNetwork.value;
+        const config = this.networkConfig[network];
+        
+        if (config.faucets.length === 0) {
+          this.elements.faucetLinks.innerHTML = '<span class="text-gray-400 text-sm">No faucets available for mainnet</span>';
+        } else {
+          this.elements.faucetLinks.innerHTML = config.faucets.map(faucet => 
+            `<a href="${faucet}" target="_blank" class="text-purple-400 hover:text-purple-300 underline text-sm">
+              ${config.name} Faucet 💧
+            </a>`
+          ).join('');
+        }
+      }
+
+      showNotification(message, type = 'info', duration = 4000) {
+        const container = document.getElementById('notification-container');
+        const notification = document.createElement('div');
+        
+        const colors = {
+          success: 'bg-green-600',
+          error: 'bg-red-600',
+          warning: 'bg-yellow-600',
+          info: 'bg-blue-600',
+          achievement: 'bg-gradient-to-r from-yellow-500 to-orange-500'
+        };
+
+        const icons = {
+          success: '✅',
+          error: '❌',
+          warning: '⚠️',
+          info: 'ℹ️',
+          achievement: '🏆'
+        };
+
+        notification.className = `notification ${colors[type]} text-white rounded-lg p-4 shadow-lg`;
+        notification.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">${icons[type]}</span>
+            <span>${message}</span>
+          </div>
+        `;
+
+        container.appendChild(notification);
+        
+        // Trigger animation
+        setTimeout(() => notification.classList.add('show'), 10);
+
+        // Remove after duration
+        setTimeout(() => {
+          notification.classList.remove('show');
+          setTimeout(() => notification.remove(), 300);
+        }, duration);
+      }
+
+      clearBlockHistory() {
+        if (confirm('Are you sure you want to clear all block history?')) {
+          this.elements.recentBlocks.innerHTML = `
+            <div class="text-center text-gray-400 py-8">
+              No blocks mined yet. Start mining to see results!
+            </div>
+          `;
+          this.showNotification('Block history cleared', 'info');
+        }
+      }
+
+      exportData() {
+        const data = {
+          account: this.account,
+          blocksFound: this.blocksFound,
+          totalRewards: this.totalRewards,
+          minerLevel: this.minerLevel,
+          minerXP: this.minerXP,
+          achievements: this.achievementsList,
+          selectedPool: this.selectedPool,
+          timestamp: Date.now()
+        };
+
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `mining-data-${Date.now()}.json`;
+        a.click();
+        
+        this.showNotification('Mining data exported! 📤', 'success');
+      }
+
+      importData() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json';
+        
+        input.onchange = (e) => {
+          const file = e.target.files[0];
+          const reader = new FileReader();
+          
+          reader.onload = (event) => {
+            try {
+              const data = JSON.parse(event.target.result);
+              
+              this.blocksFound = data.blocksFound || 0;
+              this.totalRewards = data.totalRewards || 0;
+              this.minerLevel = data.minerLevel || 1;
+              this.minerXP = data.minerXP || 0;
+              this.achievementsList = data.achievements || this.achievementsList;
+              this.selectedPool = data.selectedPool || 'quantum-pool';
+              
+              this.updateAllUI();
+              this.saveUserData();
+              
+              this.showNotification('Mining data imported successfully! 📥', 'success');
+            } catch (error) {
+              this.showNotification('Failed to import data. Invalid file format.', 'error');
+            }
+          };
+          
+          reader.readAsText(file);
+        };
+        
+        input.click();
+      }
+
+      resetData() {
+        if (confirm('⚠️ This will reset ALL your mining data, achievements, and progress. Are you sure?')) {
+          if (confirm('This action cannot be undone. Continue?')) {
+            this.blocksFound = 0;
+            this.totalRewards = 0;
+            this.minerLevel = 1;
+            this.minerXP = 150;
+            this.dailyProgress = 0;
+            
+            this.achievementsList.forEach(a => a.unlocked = false);
+            
+            this.clearBlockHistory();
+            this.updateAllUI();
+            this.saveUserData();
+            
+            this.showNotification('All data has been reset. Starting fresh! 🔄', 'warning');
+          }
+        }
+      }
+
+      updateAllUI() {
+        this.elements.blocksMined.textContent = this.blocksFound;
+        this.elements.totalRewards.textContent = this.totalRewards.toFixed(6);
+        
+        const nextLevelXP = this.minerLevel * 500;
+        this.elements.currentLevel.textContent = this.minerLevel;
+        this.elements.currentXp.textContent = this.minerXP;
+        this.elements.nextLevelXp.textContent = nextLevelXP;
+        this.elements.xpProgress.style.width = (this.minerXP / nextLevelXP * 100) + '%';
+        
+        const levelName = this.getLevelName(this.minerLevel);
+        this.elements.minerLevel.textContent = `${levelName} (Lvl ${this.minerLevel})`;
+        
+        const dailyPercent = Math.min(100, (this.dailyProgress / this.dailyTarget) * 100);
+        this.elements.dailyProgress.style.width = dailyPercent + '%';
+        this.elements.dailyProgressText.textContent = dailyPercent.toFixed(1) + '%';
+        
+        this.populateAchievements();
+        this.populatePools();
+      }
+
+      saveUserData() {
+        const data = {
+          blocksFound: this.blocksFound,
+          totalRewards: this.totalRewards,
+          minerLevel: this.minerLevel,
+          minerXP: this.minerXP,
+          achievements: this.achievementsList,
+          selectedPool: this.selectedPool,
+          dailyProgress: this.dailyProgress
+        };
+        
+        // Store in memory only (localStorage not available)
+        this.savedData = data;
+      }
+
+      loadUserData() {
+        // Load from memory if available
+        if (this.savedData) {
+          this.blocksFound = this.savedData.blocksFound || 0;
+          this.totalRewards = this.savedData.totalRewards || 0;
+          this.minerLevel = this.savedData.minerLevel || 1;
+          this.minerXP = this.savedData.minerXP || 150;
+          this.achievementsList = this.savedData.achievements || this.achievementsList;
+          this.selectedPool = this.savedData.selectedPool || 'quantum-pool';
+          this.dailyProgress = this.savedData.dailyProgress || 0;
+          
+          this.updateAllUI();
+        }
+      }
+    }
+
+    // Initialize the Enhanced DApp when page loads
+    document.addEventListener('DOMContentLoaded', () => {
+      new EnhancedMiningDApp();
+    });
+  </script>
+</body>
+</html>

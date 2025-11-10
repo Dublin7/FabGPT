@@ -1,0 +1,3902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>AI Universe - Multi-Modal Interface</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary: #5D5CDE;
+            --secondary: #8B5CF6;
+            --accent: #FBBF24;
+            --bg-dark: #000000;
+            --bg-surface: #181818;
+            --bg-surface-light: #2A2A2A;
+            --text-primary: #FFFFFF;
+            --text-secondary: #B3B3B3;
+            --border: #333333;
+        }
+
+        .theme-cyberpunk {
+            --primary: #8B5CF6;
+            --secondary: #A855F7;
+            --accent: #FBBF24;
+            --bg-dark: #0A0A0A;
+            --bg-surface: #1A0D26;
+            --bg-surface-light: #2C1A3A;
+        }
+
+        .theme-terminal {
+            --primary: #00FF00;
+            --secondary: #00AA00;
+            --accent: #FFFF00;
+            --bg-dark: #000000;
+            --bg-surface: #001100;
+            --bg-surface-light: #002200;
+        }
+
+        .theme-modern {
+            --primary: #5D5CDE;
+            --secondary: #7C3AED;
+            --accent: #F59E0B;
+            --bg-dark: #111827;
+            --bg-surface: #1F2937;
+            --bg-surface-light: #374151;
+        }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background: var(--bg-dark);
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 16px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border);
+            min-height: 48px;
+        }
+
+        .app-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .theme-selector {
+            display: flex;
+            gap: 8px;
+        }
+
+        .theme-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .theme-btn.cyberpunk { background: #8B5CF6; }
+        .theme-btn.terminal { background: #00FF00; }
+        .theme-btn.modern { background: #5D5CDE; }
+        .theme-btn.active { border-color: var(--text-primary); transform: scale(1.2); }
+
+        .tab-bar {
+            display: flex;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            white-space: nowrap;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+        }
+
+        .tab.locked {
+            opacity: 0.6;
+        }
+
+        .tab.trial {
+            background: linear-gradient(45deg, rgba(251, 191, 36, 0.1), rgba(139, 92, 246, 0.1));
+        }
+
+        .price-badge {
+            background: var(--accent);
+            color: var(--bg-dark);
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 12px;
+            font-weight: 600;
+            margin-left: 4px;
+        }
+
+        .trial-badge {
+            background: #ff6b35;
+            color: white;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 12px;
+            font-weight: 600;
+            margin-left: 4px;
+            animation: pulse 2s infinite;
+        }
+
+        .lock-icon {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+            background: var(--bg-surface-light);
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .content-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .module-frame {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease;
+            overflow: auto;
+        }
+
+        .module-frame.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 1;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 16px;
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-secondary);
+            min-height: 24px;
+        }
+
+        .status-left, .status-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .loading-splash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-splash.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Dark mode detection */
+        @media (prefers-color-scheme: dark) {
+            html { color-scheme: dark; }
+        }
+
+        /* Companion Module Styles */
+        .companion-view {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: var(--bg-dark);
+        }
+
+        .companion-view:not(.active) {
+            display: none;
+        }
+
+        .companion-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .companion-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00ff00;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .companion-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            background: var(--bg-surface-light);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+        }
+
+        .action-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        /* Chat Messages */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chat-message {
+            display: flex;
+            flex-direction: column;
+            max-width: 80%;
+            animation: messageIn 0.3s ease-out;
+        }
+
+        @keyframes messageIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-message.user {
+            align-self: flex-end;
+        }
+
+        .chat-message.ai {
+            align-self: flex-start;
+        }
+
+        .message-bubble {
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+
+        .chat-message.user .message-bubble {
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-message.ai .message-bubble {
+            background: var(--bg-surface-light);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-timestamp {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            text-align: right;
+        }
+
+        .chat-message.ai .message-timestamp {
+            text-align: left;
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            padding: 16px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .typing-indicator.visible {
+            opacity: 1;
+        }
+
+        .typing-dots {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 16px;
+            background: var(--bg-surface-light);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            border-bottom-left-radius: 4px;
+            max-width: fit-content;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        /* Chat Input */
+        .chat-input-form {
+            display: flex;
+            gap: 8px;
+            padding: 16px;
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border);
+        }
+
+        .chat-input {
+            flex: 1;
+            background: var(--bg-surface-light);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .chat-input:focus {
+            border-color: var(--primary);
+        }
+
+        .send-button {
+            background: var(--primary);
+            border: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+
+        .send-button:hover {
+            background: var(--secondary);
+            transform: scale(1.05);
+        }
+
+        /* Memory Interface */
+        .memory-controls {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .memory-search-input {
+            width: 100%;
+            background: var(--bg-surface-light);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+        }
+
+        .memory-search-input:focus {
+            border-color: var(--primary);
+        }
+
+        .memory-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .memory-card {
+            background: var(--bg-surface-light);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            position: relative;
+            animation: slideInFromLeft 0.4s ease-out;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .memory-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes slideInFromLeft {
+            from { 
+                opacity: 0; 
+                transform: translateX(-20px);
+            }
+            to { 
+                opacity: 1; 
+                transform: translateX(0);
+            }
+        }
+
+        .memory-card.removing {
+            animation: slideOutToRight 0.3s ease-in forwards;
+        }
+
+        @keyframes slideOutToRight {
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+
+        .memory-text {
+            color: var(--text-primary);
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        .memory-date {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .delete-memory-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: color 0.2s;
+        }
+
+        .delete-memory-btn:hover {
+            color: #ff4444;
+        }
+
+        /* Memory Form */
+        .memory-form {
+            display: flex;
+            gap: 8px;
+            padding: 16px;
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border);
+        }
+
+        .memory-input {
+            flex: 1;
+            background: var(--bg-surface-light);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+        }
+
+        .memory-input:focus {
+            border-color: var(--primary);
+        }
+
+        .add-memory-button {
+            background: var(--primary);
+            border: none;
+            border-radius: 12px;
+            padding: 12px 20px;
+            color: white;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .add-memory-button:hover {
+            background: var(--secondary);
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 40px;
+            font-style: italic;
+        }
+
+        /* Syntax Highlighting */
+        .syntax-highlight {
+            font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+        }
+        
+        .token.keyword { color: #ff79c6; font-weight: 600; }
+        .token.string { color: #f1fa8c; }
+        .token.comment { color: #6272a4; font-style: italic; }
+        .token.number { color: #bd93f9; }
+        .token.function { color: #50fa7b; }
+        .token.operator { color: #ff79c6; }
+        .token.punctuation { color: #f8f8f2; }
+        .token.property { color: #8be9fd; }
+        .token.tag { color: #ff79c6; }
+        .token.attr-name { color: #50fa7b; }
+        .token.attr-value { color: #f1fa8c; }
+        .token.builtin { color: #8be9fd; }
+        .token.variable { color: #f8f8f2; }
+
+        /* Auto-completion */
+        .autocomplete-container {
+            position: relative;
+        }
+
+        .autocomplete-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+
+        .autocomplete-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+        }
+
+        .autocomplete-item:hover,
+        .autocomplete-item.selected {
+            background: var(--primary);
+            color: white;
+        }
+
+        .autocomplete-icon {
+            width: 16px;
+            text-align: center;
+        }
+
+        /* Git Panel */
+        .git-panel {
+            width: 250px;
+            background: var(--bg-surface-light);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            max-width: 250px;
+        }
+
+        .git-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .git-content {
+            flex: 1;
+            padding: 12px;
+            overflow-y: auto;
+        }
+
+        .git-section {
+            margin-bottom: 16px;
+        }
+
+        .git-section-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .git-file-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-bottom: 2px;
+        }
+
+        .git-file-item:hover {
+            background: var(--bg-surface);
+        }
+
+        .git-status {
+            width: 16px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .git-status.modified { color: #f1fa8c; }
+        .git-status.added { color: #50fa7b; }
+        .git-status.deleted { color: #ff5555; }
+        .git-status.untracked { color: #8be9fd; }
+
+        .git-actions {
+            padding: 8px 12px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .git-input {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 6px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .git-btn {
+            background: var(--primary);
+            border: none;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .git-btn:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+        }
+
+        .git-btn.secondary {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        /* Live Preview */
+        .preview-panel {
+            width: 350px;
+            background: var(--bg-surface-light);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .preview-content {
+            flex: 1;
+            background: white;
+            border: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        .preview-url-bar {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* IDE Module Styles */
+        .ide-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .ide-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .language-selector {
+            background: var(--bg-surface-light);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .ide-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn-sm {
+            background: var(--bg-surface-light);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 6px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .action-btn-sm:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .ide-content {
+            display: flex;
+            height: calc(100vh - 200px);
+        }
+
+        /* File Explorer */
+        .file-explorer {
+            width: 200px;
+            background: var(--bg-surface-light);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .explorer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .file-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 14px;
+        }
+
+        .file-item:hover {
+            background: var(--bg-surface);
+        }
+
+        .file-item.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Code Editor */
+        .code-editor-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .editor-tabs {
+            display: flex;
+            background: var(--bg-surface-light);
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .editor-tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border);
+            cursor: pointer;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .editor-tab.active {
+            background: var(--bg-dark);
+            color: var(--primary);
+        }
+
+        .editor-tab .close-btn {
+            opacity: 0.6;
+            cursor: pointer;
+            padding: 2px;
+        }
+
+        .editor-tab .close-btn:hover {
+            opacity: 1;
+            color: #ff4444;
+        }
+
+        .code-editor {
+            flex: 1;
+            position: relative;
+            background: var(--bg-dark);
+        }
+
+        .code-textarea {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            border: none;
+            outline: none;
+            font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            padding: 16px 16px 16px 60px;
+            resize: none;
+            tab-size: 4;
+        }
+
+        .line-numbers {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 50px;
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            padding: 16px 8px;
+            border-right: 1px solid var(--border);
+            user-select: none;
+            white-space: pre;
+        }
+
+        /* AI Panel */
+        .ai-panel {
+            width: 300px;
+            background: var(--bg-surface-light);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ai-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .ai-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            gap: 16px;
+        }
+
+        .ai-prompt-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .ai-prompt-input {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.4;
+            resize: vertical;
+            min-height: 80px;
+            outline: none;
+        }
+
+        .ai-prompt-input:focus {
+            border-color: var(--primary);
+        }
+
+        .ai-generate-btn {
+            background: var(--primary);
+            border: none;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .ai-generate-btn:hover {
+            background: var(--secondary);
+        }
+
+        .ai-generate-btn:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+        }
+
+        .ai-suggestions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .suggestion-item {
+            background: var(--bg-surface);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .suggestion-item:hover {
+            background: var(--bg-dark);
+        }
+
+        /* Output Panel */
+        .output-panel {
+            height: 150px;
+            background: var(--bg-surface-light);
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .output-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .output-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+            background: var(--bg-dark);
+        }
+
+        .output-welcome {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .output-error {
+            color: #ff4444;
+        }
+
+        .output-success {
+            color: #00ff00;
+        }
+
+        .output-info {
+            color: var(--accent);
+        }
+
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+            .tab { padding: 10px 12px; font-size: 12px; }
+            .top-bar { padding: 6px 12px; }
+            .app-title { font-size: 16px; }
+            
+            .chat-message {
+                max-width: 90%;
+            }
+            
+            .companion-header {
+                padding: 8px 12px;
+            }
+            
+            .chat-messages, .memory-list {
+                padding: 12px;
+            }
+            
+            .chat-input-form, .memory-form {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body class="theme-modern">
+
+
+    <!-- Main App Shell -->
+    <div class="app-shell">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div class="app-title">🌌 AI Universe</div>
+            <div class="theme-selector">
+                <div class="theme-btn cyberpunk" data-theme="cyberpunk" title="Cyberpunk"></div>
+                <div class="theme-btn terminal" data-theme="terminal" title="Terminal"></div>
+                <div class="theme-btn modern active" data-theme="modern" title="Modern"></div>
+            </div>
+        </div>
+
+        <!-- Tab Bar -->
+        <div class="tab-bar" id="tab-bar">
+            <!-- Tabs will be dynamically generated -->
+        </div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            <!-- Companion Module -->
+            <div id="companion-module" class="module-frame active">
+                <!-- Chat Interface -->
+                <div id="chat-interface" class="companion-view active">
+                    <div class="companion-header">
+                        <div class="companion-title">
+                            <div class="status-indicator"></div>
+                            <span>AI Companion</span>
+                        </div>
+                        <div class="companion-actions">
+                            <button class="action-btn" id="memory-toggle" title="Toggle Memory View">
+                                🧠
+                            </button>
+                            <button class="action-btn" id="clear-chat" title="Clear Chat">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="chat-messages" id="chat-messages">
+                        <!-- Messages will be injected here -->
+                    </div>
+                    
+                    <div class="typing-indicator" id="typing-indicator">
+                        <div class="typing-dots">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+                    </div>
+                    
+                    <form class="chat-input-form" id="chat-form">
+                        <input type="text" id="chat-input" class="chat-input" placeholder="Talk to your AI companion..." autocomplete="off" aria-label="Chat message input">
+                        <button type="submit" class="send-button" aria-label="Send message">➤</button>
+                    </form>
+                </div>
+
+                <!-- Memory Interface -->
+                <div id="memory-interface" class="companion-view">
+                    <div class="companion-header">
+                        <div class="companion-title">
+                            <span>Memories</span>
+                        </div>
+                        <div class="companion-actions">
+                            <button class="action-btn" id="chat-toggle" title="Back to Chat">
+                                💬
+                            </button>
+                            <button class="action-btn" id="sort-memories" title="Sort Memories">
+                                ↕️
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="memory-controls">
+                        <input type="search" id="memory-search" class="memory-search-input" placeholder="🔎 Search memories...">
+                    </div>
+                    
+                    <div class="memory-list" id="memory-list">
+                        <!-- Memory cards will be injected here -->
+                    </div>
+                    
+                    <form class="memory-form" id="memory-form">
+                        <input type="text" id="memory-input" class="memory-input" placeholder="Add a new memory..." autocomplete="off">
+                        <button type="submit" class="add-memory-button">Save Memory</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Dashboard Module -->
+            <div id="dashboard-module" class="module-frame">
+                <div style="padding: 20px; text-align: center; color: var(--text-secondary);">
+                    <h2 style="color: var(--primary); margin-bottom: 16px;">📊 Agent Dashboard</h2>
+                    <p>Multi-agent visualization will be loaded here</p>
+                    <p style="font-size: 12px; margin-top: 20px;">
+                        This will contain your Mistr Infiniti dashboard interface
+                    </p>
+                </div>
+            </div>
+
+            <!-- IDE Module -->
+            <div id="ide-module" class="module-frame">
+                <!-- IDE Header -->
+                <div class="ide-header">
+                    <div class="ide-title">
+                        <span>🚀 AI IDE</span>
+                        <select id="language-selector" class="language-selector">
+                            <option value="javascript">JavaScript</option>
+                            <option value="typescript">TypeScript</option>
+                            <option value="python">Python</option>
+                            <option value="html">HTML</option>
+                            <option value="css">CSS</option>
+                            <option value="scss">SCSS</option>
+                            <option value="json">JSON</option>
+                            <option value="xml">XML</option>
+                            <option value="markdown">Markdown</option>
+                            <option value="yaml">YAML</option>
+                            <option value="sql">SQL</option>
+                            <option value="bash">Bash</option>
+                            <option value="php">PHP</option>
+                            <option value="java">Java</option>
+                            <option value="csharp">C#</option>
+                            <option value="cpp">C++</option>
+                            <option value="go">Go</option>
+                            <option value="rust">Rust</option>
+                            <option value="swift">Swift</option>
+                            <option value="kotlin">Kotlin</option>
+                        </select>
+                    </div>
+                    <div class="ide-actions">
+                        <button class="action-btn" id="new-file" title="New File">📄</button>
+                        <button class="action-btn" id="save-file" title="Save File">💾</button>
+                        <button class="action-btn" id="run-code" title="Run Code">▶️</button>
+                    </div>
+                </div>
+                
+                <!-- IDE Content -->
+                <div class="ide-content">
+                    <!-- File Explorer -->
+                    <div class="file-explorer">
+                        <div class="explorer-header">
+                            <span>📁 Files</span>
+                            <button class="action-btn-sm" id="add-file" title="Add File">+</button>
+                        </div>
+                        <div class="file-list" id="file-list">
+                            <!-- Files will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Code Editor -->
+                    <div class="code-editor-container">
+                        <div class="editor-tabs" id="editor-tabs">
+                            <!-- Tabs will be populated here -->
+                        </div>
+                        <div class="code-editor">
+                            <div class="autocomplete-container">
+                                <textarea id="code-editor" class="code-textarea syntax-highlight" placeholder="// Welcome to AI IDE! 
+// Type your code here or use AI generation below...
+
+function hello() {
+    console.log('Hello, AI Universe!');
+}"></textarea>
+                                <div class="autocomplete-dropdown" id="autocomplete-dropdown">
+                                    <!-- Autocomplete suggestions will appear here -->
+                                </div>
+                            </div>
+                            <div class="line-numbers" id="line-numbers">1</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Live Preview Panel -->
+                    <div class="preview-panel" id="preview-panel" style="display: none;">
+                        <div class="preview-header">
+                            <span>🌐 Live Preview</span>
+                            <button class="action-btn-sm" id="toggle-preview" title="Toggle Preview">↕️</button>
+                        </div>
+                        <div class="preview-url-bar">
+                            <span>📍 preview://localhost</span>
+                        </div>
+                        <iframe id="preview-iframe" class="preview-content" sandbox="allow-scripts"></iframe>
+                    </div>
+                    
+                    <!-- Git Panel -->
+                    <div class="git-panel" id="git-panel" style="display: none;">
+                        <div class="git-header">
+                            <span>🌿 Git</span>
+                            <button class="action-btn-sm" id="toggle-git" title="Toggle Git">↕️</button>
+                        </div>
+                        <div class="git-content">
+                            <div class="git-section">
+                                <div class="git-section-title">Repository</div>
+                                <div style="font-size: 12px; color: var(--text-secondary);" id="git-repo-status">
+                                    Not a git repository
+                                </div>
+                            </div>
+                            
+                            <div class="git-section">
+                                <div class="git-section-title">Changes</div>
+                                <div id="git-changes">
+                                    <!-- Git changes will be populated here -->
+                                </div>
+                            </div>
+                            
+                            <div class="git-section">
+                                <div class="git-section-title">Staged</div>
+                                <div id="git-staged">
+                                    <!-- Staged files will be populated here -->
+                                </div>
+                            </div>
+                        </div>
+                        <div class="git-actions">
+                            <input type="text" id="commit-message" class="git-input" placeholder="Commit message...">
+                            <button id="git-add-all" class="git-btn secondary">Add All</button>
+                            <button id="git-commit" class="git-btn">Commit</button>
+                            <button id="git-init" class="git-btn secondary">Init Repo</button>
+                        </div>
+                    </div>
+                    
+                    <!-- AI Assistant Panel -->
+                    <div class="ai-panel">
+                        <div class="ai-header">
+                            <span>🤖 AI Assistant</span>
+                            <button class="action-btn-sm" id="toggle-ai-panel" title="Toggle Panel">↕️</button>
+                        </div>
+                        <div class="ai-content" id="ai-content">
+                            <div class="ai-prompt-section">
+                                <form id="ai-prompt-form" class="ai-prompt-form">
+                                    <textarea id="ai-prompt" class="ai-prompt-input" placeholder="Describe what you want to code:
+• Create a function to fetch user data
+• Add error handling to this code
+• Convert this to TypeScript
+• Optimize this algorithm"></textarea>
+                                    <button type="submit" class="ai-generate-btn">🚀 Generate Code</button>
+                                </form>
+                                <button id="format-code-btn" class="git-btn secondary" style="margin-top: 8px;">🎨 Format Code</button>
+                            </div>
+                            <div class="ai-suggestions" id="ai-suggestions">
+                                <div class="suggestion-item">💡 Try: "Create a REST API endpoint"</div>
+                                <div class="suggestion-item">💡 Try: "Add form validation"</div>
+                                <div class="suggestion-item">💡 Try: "Generate unit tests"</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Output Panel -->
+                <div class="output-panel" id="output-panel">
+                    <div class="output-header">
+                        <span>📋 Output</span>
+                        <button class="action-btn-sm" id="clear-output" title="Clear Output">🗑️</button>
+                    </div>
+                    <div class="output-content" id="output-content">
+                        <div class="output-welcome">Ready to run your code! Click the ▶️ button to execute.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Terminal Module -->
+            <div id="terminal-module" class="module-frame">
+                <div style="padding: 20px; text-align: center; color: var(--text-secondary);">
+                    <h2 style="color: var(--primary); margin-bottom: 16px;">🔧 Terminal Interface</h2>
+                    <p>Mobile terminal environment will be loaded here</p>
+                    <p style="font-size: 12px; margin-top: 20px;">
+                        This will contain your Termux Alternative interface
+                    </p>
+                </div>
+            </div>
+
+            <!-- Studio Module -->
+            <div id="studio-module" class="module-frame">
+                <div style="padding: 20px; text-align: center; color: var(--text-secondary);">
+                    <h2 style="color: var(--primary); margin-bottom: 16px;">🎵 Creative Studio</h2>
+                    <p>Music and media creation tools will be loaded here</p>
+                    <p style="font-size: 12px; margin-top: 20px;">
+                        This will contain music generation and audio tools
+                    </p>
+                </div>
+            </div>
+
+            <!-- Vault Module -->
+            <div id="vault-module" class="module-frame">
+                <div style="padding: 20px; text-align: center; color: var(--text-secondary);">
+                    <h2 style="color: var(--primary); margin-bottom: 16px;">🏛️ DevVault Shrine</h2>
+                    <p>Advanced development shrine will be loaded here</p>
+                    <p style="font-size: 12px; margin-top: 20px;">
+                        This will contain your DevVault Shrine IDE interface
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-left">
+                <span id="current-module">Companion</span>
+                <span>•</span>
+                <span id="system-status">Online</span>
+            </div>
+            <div class="status-right">
+                <span id="module-status-info"></span>
+                <span>•</span>
+                <span id="memory-usage">Memory: --</span>
+                <span>•</span>
+                <span id="session-time">00:00:00</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App state management
+        const AppState = {
+            currentModule: 'companion',
+            theme: 'modern',
+            sessionStartTime: Date.now(),
+            modules: {},
+            sharedData: {
+                conversation: [],
+                memories: [],
+                files: [],
+                userPreferences: {}
+            }
+        };
+
+        // Unified AI Agent Service
+        class AIAgentService {
+            static async generateResponse(prompt, context = {}) {
+                const { memories = [], conversationHistory = [], moduleName = 'companion' } = context;
+                
+                // Build context-aware prompt
+                let enhancedPrompt = prompt;
+                
+                // Add relevant memories to context
+                if (memories.length > 0) {
+                    const relevantMemories = this.findRelevantMemories(prompt, memories);
+                    if (relevantMemories.length > 0) {
+                        enhancedPrompt = `Context from user's memories:\n${relevantMemories.map(m => `- ${m.text}`).join('\n')}\n\nUser message: ${prompt}`;
+                    }
+                }
+                
+                // Add conversation context for continuity
+                if (conversationHistory.length > 0) {
+                    const recentMessages = conversationHistory.slice(-4); // Last 4 messages
+                    const historyContext = recentMessages.map(m => `${m.sender}: ${m.text}`).join('\n');
+                    enhancedPrompt = `Recent conversation:\n${historyContext}\n\n${enhancedPrompt}`;
+                }
+                
+                return this.callAI(enhancedPrompt, moduleName);
+            }
+            
+            static findRelevantMemories(query, memories, maxResults = 3) {
+                const queryWords = query.toLowerCase().split(/\s+/);
+                const scoredMemories = memories.map(memory => {
+                    const memoryWords = memory.text.toLowerCase().split(/\s+/);
+                    let score = 0;
+                    
+                    // Simple keyword matching with fuzzy logic
+                    queryWords.forEach(qWord => {
+                        memoryWords.forEach(mWord => {
+                            if (mWord.includes(qWord) || qWord.includes(mWord)) {
+                                score += qWord.length > 3 ? 2 : 1; // Longer words get higher weight
+                            }
+                        });
+                    });
+                    
+                    // Boost score for exact phrase matches
+                    if (memory.text.toLowerCase().includes(query.toLowerCase())) {
+                        score += 10;
+                    }
+                    
+                    return { ...memory, relevanceScore: score };
+                });
+                
+                return scoredMemories
+                    .filter(m => m.relevanceScore > 0)
+                    .sort((a, b) => b.relevanceScore - a.relevanceScore)
+                    .slice(0, maxResults);
+            }
+            
+            static async callAI(prompt, moduleName) {
+                // Check if Poe API is available
+                if (window.Poe && window.Poe.sendUserMessage) {
+                    return new Promise((resolve, reject) => {
+                        const handlerName = `${moduleName}-response-${Date.now()}`;
+                        
+                        window.Poe.registerHandler(handlerName, (result) => {
+                            const response = result.responses[0];
+                            if (response.status === 'complete') {
+                                resolve(response.content);
+                            } else if (response.status === 'error') {
+                                reject(new Error(response.statusText || 'AI response error'));
+                            }
+                        });
+                        
+                        window.Poe.sendUserMessage(`@Claude-Sonnet-4 ${prompt}`, {
+                            handler: handlerName,
+                            stream: false,
+                            openChat: false
+                        }).catch(reject);
+                    });
+                } else {
+                    // Enhanced fallback responses based on context
+                    const contextualResponses = this.generateContextualFallback(prompt);
+                    await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
+                    return contextualResponses[Math.floor(Math.random() * contextualResponses.length)];
+                }
+            }
+            
+            static generateContextualFallback(prompt) {
+                const lowerPrompt = prompt.toLowerCase();
+                
+                if (lowerPrompt.includes('project') || lowerPrompt.includes('work')) {
+                    return [
+                        "I can help you stay organized with your project. What specific aspect would you like to focus on?",
+                        "Based on what you've shared before, it sounds like you're making good progress. What's the next step?",
+                        "Let me help you break this down into manageable tasks. What's your main goal here?"
+                    ];
+                }
+                
+                if (lowerPrompt.includes('code') || lowerPrompt.includes('programming')) {
+                    return [
+                        "I'd be happy to help with your coding challenge. Can you share more details about what you're building?",
+                        "Programming can be tricky! What specific issue are you running into?",
+                        "Let's tackle this step by step. What language are you working with?"
+                    ];
+                }
+                
+                return [
+                    "That's really interesting. Tell me more about that.",
+                    "I understand how you feel. Can you share more details?",
+                    "Thank you for sharing that with me. How does that make you feel?",
+                    "I'm here to listen. What's on your mind?",
+                    "That sounds important to you. Would you like to talk about it more?"
+                ];
+            }
+        }
+
+        // Enhanced Storage Service
+        class StorageService {
+            static save(key, data) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(data));
+                    return true;
+                } catch (error) {
+                    console.error('Storage save failed:', error);
+                    return false;
+                }
+            }
+            
+            static load(key, defaultValue = null) {
+                try {
+                    const item = localStorage.getItem(key);
+                    return item ? JSON.parse(item) : defaultValue;
+                } catch (error) {
+                    console.error('Storage load failed:', error);
+                    return defaultValue;
+                }
+            }
+            
+            static remove(key) {
+                try {
+                    localStorage.removeItem(key);
+                    return true;
+                } catch (error) {
+                    console.error('Storage remove failed:', error);
+                    return false;
+                }
+            }
+        }
+
+        // Subscription Management System
+        class SubscriptionManager {
+            constructor() {
+                this.modules = {
+                    companion: { price: 0, name: 'AI Companion', icon: '🤖', free: true },
+                    ide: { price: 0.50, name: 'AI IDE', icon: '💻', free: false },
+                    dashboard: { price: 0.50, name: 'Agent Dashboard', icon: '📊', free: false },
+                    terminal: { price: 0.50, name: 'Terminal', icon: '🔧', free: false },
+                    studio: { price: 0.50, name: 'Music Studio', icon: '🎵', free: false },
+                    vault: { price: 0.50, name: 'DevVault Shrine', icon: '🏛️', free: false }
+                };
+                
+                this.ownedModules = JSON.parse(localStorage.getItem('owned-modules') || '["companion"]');
+                this.trialUsed = JSON.parse(localStorage.getItem('trial-used') || '{}');
+            }
+            
+            hasModule(moduleName) {
+                return this.ownedModules.includes(moduleName);
+            }
+            
+            canUseTrial(moduleName) {
+                return !this.trialUsed[moduleName] && !this.modules[moduleName].free;
+            }
+            
+            startTrial(moduleName) {
+                this.trialUsed[moduleName] = Date.now();
+                localStorage.setItem('trial-used', JSON.stringify(this.trialUsed));
+            }
+            
+            isTrialExpired(moduleName) {
+                if (!this.trialUsed[moduleName]) return false;
+                const trialStart = this.trialUsed[moduleName];
+                const now = Date.now();
+                const threeDays = 3 * 24 * 60 * 60 * 1000; // 3 days in milliseconds
+                return (now - trialStart) > threeDays;
+            }
+            
+            canAccessModule(moduleName) {
+                // Always allow companion (free)
+                if (this.modules[moduleName].free) return true;
+                
+                // Check if user owns the module
+                if (this.hasModule(moduleName)) return true;
+                
+                // Check if trial is available and not expired
+                if (this.canUseTrial(moduleName) || !this.isTrialExpired(moduleName)) {
+                    return true;
+                }
+                
+                return false;
+            }
+            
+            purchaseModule(moduleName) {
+                if (!this.ownedModules.includes(moduleName)) {
+                    this.ownedModules.push(moduleName);
+                    localStorage.setItem('owned-modules', JSON.stringify(this.ownedModules));
+                }
+            }
+            
+            getTotalPrice() {
+                return this.ownedModules
+                    .filter(m => !this.modules[m].free)
+                    .reduce((total, m) => total + this.modules[m].price, 0);
+            }
+            
+            getBundleDiscount() {
+                const paidModules = Object.keys(this.modules).filter(m => !this.modules[m].free);
+                const ownedPaidModules = this.ownedModules.filter(m => !this.modules[m].free);
+                
+                if (ownedPaidModules.length >= paidModules.length) {
+                    return 0.50; // €0.50 discount for buying all modules
+                }
+                return 0;
+            }
+        }
+
+        const subscriptionManager = new SubscriptionManager();
+
+        // Theme management
+        function switchTheme(themeName) {
+            document.body.className = `theme-${themeName}`;
+            AppState.theme = themeName;
+            
+            // Update active theme button
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.theme === themeName);
+            });
+            
+            localStorage.setItem('ai-universe-theme', themeName);
+        }
+
+        // Module management
+        function switchModule(moduleName) {
+            // Hide all modules
+            document.querySelectorAll('.module-frame').forEach(frame => {
+                frame.classList.remove('active');
+            });
+            
+            // Show target module
+            const targetModule = document.getElementById(`${moduleName}-module`);
+            if (targetModule) {
+                targetModule.classList.add('active');
+            }
+            
+            // Update active tab
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.module === moduleName);
+            });
+            
+            // Update status
+            AppState.currentModule = moduleName;
+            document.getElementById('current-module').textContent = 
+                moduleName.charAt(0).toUpperCase() + moduleName.slice(1);
+        }
+
+        // Data sharing between modules
+        function getSharedData(key) {
+            return AppState.sharedData[key];
+        }
+
+        function setSharedData(key, value) {
+            AppState.sharedData[key] = value;
+            // Trigger event for modules to sync
+            window.dispatchEvent(new CustomEvent('sharedDataUpdate', { 
+                detail: { key, value } 
+            }));
+        }
+
+        // Session timer
+        function updateSessionTimer() {
+            const elapsed = Date.now() - AppState.sessionStartTime;
+            const hours = Math.floor(elapsed / 3600000);
+            const minutes = Math.floor((elapsed % 3600000) / 60000);
+            const seconds = Math.floor((elapsed % 60000) / 1000);
+            
+            document.getElementById('session-time').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Memory usage simulation
+        function updateMemoryUsage() {
+            const usage = Math.floor(Math.random() * 40) + 20; // 20-60%
+            document.getElementById('memory-usage').textContent = `Memory: ${usage}%`;
+        }
+
+        // Load module dynamically
+        async function loadModule(moduleName) {
+            if (AppState.modules[moduleName]) return;
+            
+            try {
+                // This is where we'll inject your existing app code
+                console.log(`Loading ${moduleName} module...`);
+                AppState.modules[moduleName] = { loaded: true };
+            } catch (error) {
+                console.error(`Failed to load ${moduleName} module:`, error);
+            }
+        }
+
+        // Generate dynamic tabs with subscription status
+        function generateTabs() {
+            const tabBar = document.getElementById('tab-bar');
+            tabBar.innerHTML = '';
+            
+            Object.keys(subscriptionManager.modules).forEach(moduleName => {
+                const moduleInfo = subscriptionManager.modules[moduleName];
+                const tab = document.createElement('button');
+                tab.className = 'tab';
+                tab.dataset.module = moduleName;
+                
+                // Check access status
+                const hasAccess = subscriptionManager.canAccessModule(moduleName);
+                const hasModule = subscriptionManager.hasModule(moduleName);
+                const canTrial = subscriptionManager.canUseTrial(moduleName);
+                const isTrialActive = subscriptionManager.trialUsed[moduleName] && !subscriptionManager.isTrialExpired(moduleName);
+                
+                // Add appropriate classes
+                if (!hasAccess) {
+                    tab.classList.add('locked');
+                } else if (isTrialActive) {
+                    tab.classList.add('trial');
+                }
+                
+                // Set as active if it's the current module
+                if (moduleName === AppState.currentModule) {
+                    tab.classList.add('active');
+                }
+                
+                // Build tab content
+                let tabContent = `${moduleInfo.icon} ${moduleInfo.name}`;
+                
+                if (moduleInfo.free) {
+                    // Free module - no badge needed
+                } else if (hasModule) {
+                    // Owned module - no badge needed
+                } else if (isTrialActive) {
+                    tabContent += `<span class="trial-badge">TRIAL</span>`;
+                } else if (canTrial) {
+                    tabContent += `<span class="price-badge">FREE TRIAL</span>`;
+                } else {
+                    tabContent += `<span class="price-badge">€${moduleInfo.price}</span>`;
+                    tabContent += `<span class="lock-icon">🔒</span>`;
+                }
+                
+                tab.innerHTML = tabContent;
+                
+                // Add click handler
+                tab.addEventListener('click', () => handleTabClick(moduleName));
+                
+                tabBar.appendChild(tab);
+            });
+        }
+        
+        // Handle tab clicks with subscription checks
+        function handleTabClick(moduleName) {
+            const hasAccess = subscriptionManager.canAccessModule(moduleName);
+            const canTrial = subscriptionManager.canUseTrial(moduleName);
+            
+            if (hasAccess) {
+                // Start trial if it's a new trial
+                if (canTrial) {
+                    subscriptionManager.startTrial(moduleName);
+                    generateTabs(); // Refresh tabs to show trial status
+                }
+                
+                // Load and switch to module
+                loadModule(moduleName);
+                switchModule(moduleName);
+            } else {
+                // Show purchase modal
+                showPurchaseModal(moduleName);
+            }
+        }
+        
+        // Show purchase modal for locked modules
+        function showPurchaseModal(moduleName) {
+            const moduleInfo = subscriptionManager.modules[moduleName];
+            const totalOwned = subscriptionManager.ownedModules.filter(m => !subscriptionManager.modules[m].free).length;
+            const allPaidModules = Object.keys(subscriptionManager.modules).filter(m => !subscriptionManager.modules[m].free);
+            const bundlePrice = allPaidModules.length * 0.50 - 0.50; // €0.50 discount
+            
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50';
+            modal.style.backdropFilter = 'blur(4px)';
+            
+            modal.innerHTML = `
+                <div style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; max-width: 400px; width: 90%;">
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <div style="font-size: 48px; margin-bottom: 8px;">${moduleInfo.icon}</div>
+                        <h2 style="color: var(--text-primary); font-size: 24px; margin: 0;">${moduleInfo.name}</h2>
+                        <p style="color: var(--text-secondary); margin: 8px 0;">Unlock this premium module</p>
+                    </div>
+                    
+                    <div style="background: var(--bg-surface-light); border-radius: 12px; padding: 16px; margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <span style="color: var(--text-primary);">Single Module</span>
+                            <span style="color: var(--accent); font-weight: 600; font-size: 18px;">€${moduleInfo.price}/month</span>
+                        </div>
+                        
+                        ${totalOwned < allPaidModules.length - 1 ? `
+                        <div style="border-top: 1px solid var(--border); padding-top: 12px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="color: var(--text-primary);">All ${allPaidModules.length} Premium Modules</div>
+                                    <div style="color: var(--text-secondary); font-size: 12px;">Save €0.50/month</div>
+                                </div>
+                                <span style="color: var(--accent); font-weight: 600; font-size: 18px;">€${bundlePrice.toFixed(2)}/month</span>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div style="display: flex; gap: 12px;">
+                        <button onclick="this.closest('.fixed').remove()" 
+                                style="flex: 1; background: var(--bg-surface-light); border: 1px solid var(--border); color: var(--text-primary); padding: 12px; border-radius: 8px; cursor: pointer;">
+                            Cancel
+                        </button>
+                        
+                        <button onclick="purchaseModule('${moduleName}'); this.closest('.fixed').remove()" 
+                                style="flex: 1; background: var(--primary); border: none; color: white; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+                            Buy for €${moduleInfo.price}
+                        </button>
+                        
+                        ${totalOwned < allPaidModules.length - 1 ? `
+                        <button onclick="purchaseBundle(); this.closest('.fixed').remove()" 
+                                style="flex: 1; background: var(--accent); border: none; color: var(--bg-dark); padding: 12px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+                            Buy All €${bundlePrice.toFixed(2)}
+                        </button>
+                        ` : ''}
+                    </div>
+                    
+                    <p style="color: var(--text-secondary); font-size: 12px; text-align: center; margin-top: 16px; margin-bottom: 0;">
+                        Billed monthly • Cancel anytime • No hidden fees
+                    </p>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+        
+        // Purchase functions (simulate for now)
+        function purchaseModule(moduleName) {
+            // In real app, this would call payment API
+            subscriptionManager.purchaseModule(moduleName);
+            generateTabs();
+            
+            // Show success message
+            showToast(`✅ ${subscriptionManager.modules[moduleName].name} unlocked!`);
+            
+            // Switch to the purchased module
+            handleTabClick(moduleName);
+        }
+        
+        function purchaseBundle() {
+            // Purchase all paid modules
+            Object.keys(subscriptionManager.modules).forEach(moduleName => {
+                if (!subscriptionManager.modules[moduleName].free) {
+                    subscriptionManager.purchaseModule(moduleName);
+                }
+            });
+            generateTabs();
+            showToast(`🎉 All premium modules unlocked!`);
+        }
+        
+        // Simple toast notification
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed; top: 20px; right: 20px; z-index: 1000;
+                background: var(--primary); color: white; padding: 16px 20px;
+                border-radius: 8px; font-weight: 500; max-width: 300px;
+                animation: slideInFromRight 0.3s ease-out;
+            `;
+            toast.textContent = message;
+            
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'slideOutToRight 0.3s ease-in forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
+        // Add slide animations for toast and memory suggestions
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideInFromRight {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOutToRight {
+                to { transform: translateX(100%); opacity: 0; }
+            }
+            @keyframes fadeInOut {
+                0% { opacity: 0; transform: translateY(-10px); }
+                20% { opacity: 1; transform: translateY(0); }
+                80% { opacity: 1; transform: translateY(0); }
+                100% { opacity: 0; transform: translateY(-10px); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Initialize app
+        function initializeApp() {
+            try {
+                console.log('🚀 Starting AI Universe initialization...');
+                
+                // Load saved theme
+                const savedTheme = localStorage.getItem('ai-universe-theme') || 'modern';
+                switchTheme(savedTheme);
+                console.log('✅ Theme loaded:', savedTheme);
+                
+                // Generate tabs based on subscription status
+                generateTabs();
+                console.log('✅ Tabs generated');
+                
+                // Set up theme event listeners
+                document.querySelectorAll('.theme-btn').forEach(btn => {
+                    btn.addEventListener('click', () => switchTheme(btn.dataset.theme));
+                });
+                console.log('✅ Theme listeners set up');
+                
+                // Start timers
+                setInterval(updateSessionTimer, 1000);
+                setInterval(updateMemoryUsage, 5000);
+                console.log('✅ Timers started');
+                
+                // NEW: Initialize Status Module
+                StatusModule.init();
+                console.log('✅ Status module initialized');
+                
+                // Initialize companion module when first loaded
+                if (AppState.currentModule === 'companion') {
+                    setTimeout(() => {
+                        try {
+                            CompanionModule.init();
+                            console.log('✅ Companion module initialized');
+                        } catch (error) {
+                            console.error('❌ Companion module failed:', error);
+                        }
+                    }, 100);
+                }
+                
+
+                
+                console.log('🌌 AI Universe initialized successfully');
+                console.log('💰 Monthly cost:', '€' + subscriptionManager.getTotalPrice().toFixed(2));
+                
+            } catch (error) {
+                console.error('❌ Critical initialization error:', error);
+                // Show error and try basic fallback
+                setTimeout(() => {
+                    const splash = document.getElementById('loading-splash');
+                    if (splash) {
+                        splash.innerHTML = `
+                            <div style="color: #ff4444; text-align: center;">
+                                <h2>Error Loading App</h2>
+                                <p>Please refresh the page</p>
+                                <button onclick="window.location.reload()" style="padding: 10px 20px; background: #5D5CDE; color: white; border: none; border-radius: 8px; cursor: pointer;">
+                                    Refresh
+                                </button>
+                            </div>
+                        `;
+                    }
+                }, 500);
+            }
+        }
+
+        // Dark mode detection
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+
+        // Initialize when DOM loads
+        document.addEventListener('DOMContentLoaded', initializeApp);
+
+        // --- Status Bar Management Module ---
+        const StatusModule = {
+            init() {
+                // Initial update and set interval for dynamic updates
+                this.updateStatusBar();
+                setInterval(() => this.updateStatusBar(), 1000);
+            },
+
+            updateStatusBar() {
+                this.updateModuleStatusInfo();
+            },
+
+            updateModuleStatusInfo() {
+                const moduleName = AppState.currentModule;
+                const statusInfoEl = document.getElementById('module-status-info');
+                
+                // --- Dynamic Status based on Module ---
+                if (moduleName === 'companion') {
+                    // Companion-specific status (e.g., memory count)
+                    const memoryCount = (getSharedData('memories') || []).length;
+                    statusInfoEl.innerHTML = `Memories: ${memoryCount}`;
+                } 
+                // Add more custom status logic for other modules (IDE, Terminal, etc.)
+                // else if (moduleName === 'ide') { ... } 
+                
+                // --- Trial Countdown Logic (Overrides module-specific status if active) ---
+                if (!subscriptionManager.modules[moduleName].free && 
+                    !subscriptionManager.hasModule(moduleName) && 
+                    !subscriptionManager.isTrialExpired(moduleName)) 
+                {
+                    const trialStart = subscriptionManager.trialUsed[moduleName];
+                    const threeDays = 3 * 24 * 60 * 60 * 1000;
+                    const elapsed = Date.now() - trialStart;
+                    const remaining = threeDays - elapsed;
+
+                    if (remaining > 0) {
+                        const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
+                        const hours = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                        const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+                        const seconds = Math.floor((remaining % (1000 * 60)) / 1000);
+
+                        // Countdown display
+                        statusInfoEl.innerHTML = `
+                            <span style="color: var(--accent); font-weight: 600;">
+                                TRIAL: ${days}d ${hours.toString().padStart(2, '0')}h ${minutes.toString().padStart(2, '0')}m
+                            </span>
+                        `;
+                    } else {
+                        // Trial expired state
+                        statusInfoEl.innerHTML = `<span style="color: #ff4444; font-weight: 600;">TRIAL ENDED</span>`;
+                        // A quick call to refresh tabs to show the lock icon
+                        generateTabs();
+                    }
+                }
+            }
+        };
+        // End Status Module
+
+        // Companion Module Logic
+        const CompanionModule = {
+            currentView: 'chat',
+            memorySortOrder: 'newest',
+            
+            init() {
+                // Load saved data
+                this.loadData();
+                
+                // Set up event listeners
+                this.setupEventListeners();
+                
+                // Add initial message if chat is empty
+                if (getSharedData('conversation').length === 0) {
+                    this.addMessage({
+                        text: "Hello! I'm your AI companion. How are you feeling today?",
+                        sender: 'ai',
+                        timestamp: new Date().toISOString()
+                    }, false);
+                }
+                
+                this.renderChat();
+                this.renderMemories();
+            },
+            
+            setupEventListeners() {
+                // Chat form submission
+                document.getElementById('chat-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleSendMessage();
+                });
+                
+                // Memory form submission
+                document.getElementById('memory-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleSaveMemory();
+                });
+                
+                // View toggles
+                document.getElementById('memory-toggle').addEventListener('click', () => {
+                    this.switchView('memory');
+                });
+                
+                document.getElementById('chat-toggle').addEventListener('click', () => {
+                    this.switchView('chat');
+                });
+                
+                // Clear chat
+                document.getElementById('clear-chat').addEventListener('click', () => {
+                    this.clearChat();
+                });
+                
+                // Sort memories
+                document.getElementById('sort-memories').addEventListener('click', () => {
+                    this.toggleMemorySort();
+                });
+                
+                // Memory search with debouncing
+                let searchTimeout;
+                document.getElementById('memory-search').addEventListener('input', (e) => {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(() => {
+                        this.filterMemories(e.target.value);
+                    }, 300);
+                });
+                
+                // Listen for shared data updates
+                window.addEventListener('sharedDataUpdate', (e) => {
+                    if (e.detail.key === 'conversation') {
+                        this.renderChat();
+                    } else if (e.detail.key === 'memories') {
+                        this.renderMemories();
+                    }
+                });
+            },
+            
+            switchView(viewName) {
+                // Update current view
+                this.currentView = viewName;
+                
+                // Toggle view visibility
+                document.querySelectorAll('.companion-view').forEach(view => {
+                    view.classList.remove('active');
+                });
+                
+                document.getElementById(`${viewName}-interface`).classList.add('active');
+            },
+            
+            addMessage(message, shouldSave = true) {
+                const conversation = getSharedData('conversation') || [];
+                const messageWithTimestamp = {
+                    ...message,
+                    timestamp: message.timestamp || new Date().toISOString(),
+                    id: Date.now() + Math.random()
+                };
+                
+                conversation.push(messageWithTimestamp);
+                setSharedData('conversation', conversation);
+                
+                if (shouldSave) {
+                    this.saveData();
+                }
+            },
+            
+            renderChat() {
+                const chatContainer = document.getElementById('chat-messages');
+                const conversation = getSharedData('conversation') || [];
+                
+                chatContainer.innerHTML = '';
+                
+                conversation.forEach(message => {
+                    const messageEl = document.createElement('div');
+                    messageEl.className = `chat-message ${message.sender}`;
+                    
+                    messageEl.innerHTML = `
+                        <div class="message-bubble">${this.escapeHtml(message.text)}</div>
+                        <div class="message-timestamp">${this.formatTimestamp(message.timestamp)}</div>
+                    `;
+                    
+                    chatContainer.appendChild(messageEl);
+                });
+                
+                // Scroll to bottom
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            },
+            
+            async handleSendMessage() {
+                const input = document.getElementById('chat-input');
+                const message = input.value.trim();
+                
+                if (!message) return;
+                
+                // Add user message
+                this.addMessage({ text: message, sender: 'user' });
+                input.value = '';
+                
+                // Show typing indicator
+                this.showTypingIndicator();
+                
+                // Get AI response
+                try {
+                    const aiResponse = await this.getAIResponse(message);
+                    this.hideTypingIndicator();
+                    this.addMessage({ text: aiResponse, sender: 'ai' });
+                } catch (error) {
+                    this.hideTypingIndicator();
+                    this.addMessage({ 
+                        text: "I'm having trouble responding right now. Please try again later.", 
+                        sender: 'ai' 
+                    });
+                }
+            },
+            
+            async getAIResponse(prompt) {
+                // Get context for intelligent response
+                const memories = getSharedData('memories') || [];
+                const conversation = getSharedData('conversation') || [];
+                
+                const context = {
+                    memories,
+                    conversationHistory: conversation,
+                    moduleName: 'companion'
+                };
+                
+                // Show memory suggestions if relevant memories found
+                this.showMemorySuggestions(prompt, memories);
+                
+                // Use the unified AI service for context-aware responses
+                return await AIAgentService.generateResponse(prompt, context);
+            },
+            
+            showMemorySuggestions(prompt, memories) {
+                const relevantMemories = AIAgentService.findRelevantMemories(prompt, memories, 2);
+                
+                if (relevantMemories.length > 0) {
+                    // Create subtle notification
+                    const suggestionEl = document.createElement('div');
+                    suggestionEl.style.cssText = `
+                        background: rgba(251, 191, 36, 0.1);
+                        border: 1px solid rgba(251, 191, 36, 0.3);
+                        border-radius: 8px;
+                        padding: 8px 12px;
+                        margin: 8px 16px;
+                        font-size: 12px;
+                        color: var(--accent);
+                        animation: fadeInOut 4s ease-in-out;
+                    `;
+                    
+                    suggestionEl.innerHTML = `
+                        🧠 Found ${relevantMemories.length} relevant memor${relevantMemories.length > 1 ? 'ies' : 'y'}: 
+                        "${relevantMemories[0].text.substring(0, 40)}${relevantMemories[0].text.length > 40 ? '...' : ''}"
+                        ${relevantMemories.length > 1 ? ` +${relevantMemories.length - 1} more` : ''}
+                    `;
+                    
+                    // Insert before typing indicator
+                    const typingIndicator = document.getElementById('typing-indicator');
+                    typingIndicator.parentNode.insertBefore(suggestionEl, typingIndicator);
+                    
+                    // Remove after animation
+                    setTimeout(() => {
+                        if (suggestionEl.parentNode) {
+                            suggestionEl.remove();
+                        }
+                    }, 4000);
+                }
+            },
+            
+            showTypingIndicator() {
+                document.getElementById('typing-indicator').classList.add('visible');
+                // Scroll to bottom to show indicator
+                const chatContainer = document.getElementById('chat-messages');
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            },
+            
+            hideTypingIndicator() {
+                document.getElementById('typing-indicator').classList.remove('visible');
+            },
+            
+            clearChat() {
+                setSharedData('conversation', []);
+                this.saveData();
+                // Add welcome message back
+                this.addMessage({
+                    text: "Hello! I'm your AI companion. How are you feeling today?",
+                    sender: 'ai',
+                    timestamp: new Date().toISOString()
+                }, false);
+            },
+            
+            // Memory Management
+            addMemory(text) {
+                if (!text || text.trim() === '') return;
+                
+                const memories = getSharedData('memories') || [];
+                const newMemory = {
+                    id: Date.now(),
+                    text: text.trim(),
+                    date: new Date().toISOString()
+                };
+                
+                memories.push(newMemory);
+                setSharedData('memories', memories);
+                this.saveData();
+            },
+            
+            deleteMemory(id) {
+                // Find and animate the memory card
+                const memoryCard = document.querySelector(`[data-memory-id="${id}"]`);
+                if (memoryCard) {
+                    memoryCard.classList.add('removing');
+                    
+                    // Wait for animation to complete before removing from data
+                    setTimeout(() => {
+                        const memories = getSharedData('memories') || [];
+                        const filteredMemories = memories.filter(memory => memory.id !== id);
+                        setSharedData('memories', filteredMemories);
+                        this.saveData();
+                    }, 300);
+                } else {
+                    // Fallback if element not found
+                    const memories = getSharedData('memories') || [];
+                    const filteredMemories = memories.filter(memory => memory.id !== id);
+                    setSharedData('memories', filteredMemories);
+                    this.saveData();
+                }
+            },
+            
+            handleSaveMemory() {
+                const input = document.getElementById('memory-input');
+                const text = input.value.trim();
+                
+                if (!text) return;
+                
+                this.addMemory(text);
+                input.value = '';
+            },
+            
+            renderMemories() {
+                const memoryContainer = document.getElementById('memory-list');
+                const memories = getSharedData('memories') || [];
+                const searchTerm = document.getElementById('memory-search').value.toLowerCase();
+                
+                let filteredMemories = memories.filter(memory =>
+                    memory.text.toLowerCase().includes(searchTerm)
+                );
+                
+                // Sort memories
+                filteredMemories.sort((a, b) => {
+                    const dateA = new Date(a.date);
+                    const dateB = new Date(b.date);
+                    return this.memorySortOrder === 'newest' ? dateB - dateA : dateA - dateB;
+                });
+                
+                if (filteredMemories.length === 0) {
+                    memoryContainer.innerHTML = `
+                        <div class="empty-state">
+                            ${memories.length === 0 ? 'No memories saved yet.' : 'No memories found matching your search.'}
+                        </div>
+                    `;
+                    return;
+                }
+                
+                memoryContainer.innerHTML = '';
+                
+                filteredMemories.forEach(memory => {
+                    const memoryEl = document.createElement('div');
+                    memoryEl.className = 'memory-card';
+                    memoryEl.setAttribute('data-memory-id', memory.id);
+                    
+                    memoryEl.innerHTML = `
+                        <button class="delete-memory-btn" onclick="companion.deleteMemory(${memory.id})" aria-label="Delete memory">×</button>
+                        <div class="memory-text">${this.escapeHtml(memory.text)}</div>
+                        <div class="memory-date">${this.formatDate(memory.date)}</div>
+                    `;
+                    
+                    memoryContainer.appendChild(memoryEl);
+                });
+            },
+            
+            filterMemories(searchTerm) {
+                this.renderMemories();
+            },
+            
+            toggleMemorySort() {
+                this.memorySortOrder = this.memorySortOrder === 'newest' ? 'oldest' : 'newest';
+                this.renderMemories();
+            },
+            
+            // Data persistence
+            saveData() {
+                try {
+                    const dataToSave = {
+                        conversation: getSharedData('conversation') || [],
+                        memories: getSharedData('memories') || []
+                    };
+                    localStorage.setItem('ai-universe-companion', JSON.stringify(dataToSave));
+                } catch (error) {
+                    console.error('Failed to save companion data:', error);
+                }
+            },
+            
+            loadData() {
+                try {
+                    const savedData = localStorage.getItem('ai-universe-companion');
+                    if (savedData) {
+                        const data = JSON.parse(savedData);
+                        setSharedData('conversation', data.conversation || []);
+                        setSharedData('memories', data.memories || []);
+                    }
+                } catch (error) {
+                    console.error('Failed to load companion data:', error);
+                }
+            },
+            
+            // Utility functions
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            },
+            
+            formatTimestamp(isoString) {
+                const date = new Date(isoString);
+                return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            },
+            
+            formatDate(isoString) {
+                const date = new Date(isoString);
+                return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+            }
+        };
+
+        // Global API for modules
+        window.AIUniverse = {
+            getSharedData,
+            setSharedData,
+            getCurrentModule: () => AppState.currentModule,
+            switchModule,
+            switchTheme
+        };
+
+        // Make companion module globally accessible
+        window.companion = CompanionModule;
+
+        // --- IDE Module Logic ---
+        const IDEModule = {
+            currentFile: null,
+            files: [],
+            currentLanguage: 'javascript',
+            
+            init() {
+                this.loadData();
+                this.setupEventListeners();
+                this.createDefaultFile();
+                this.updateLineNumbers();
+            },
+            
+            setupEventListeners() {
+                // Language selector
+                document.getElementById('language-selector').addEventListener('change', (e) => {
+                    this.currentLanguage = e.target.value;
+                    this.updateCurrentFileLanguage();
+                });
+                
+                // File operations
+                document.getElementById('new-file').addEventListener('click', () => this.createNewFile());
+                document.getElementById('add-file').addEventListener('click', () => this.createNewFile());
+                document.getElementById('save-file').addEventListener('click', () => this.saveCurrentFile());
+                document.getElementById('run-code').addEventListener('click', () => this.runCode());
+                
+                // Editor events
+                const editor = document.getElementById('code-editor');
+                editor.addEventListener('input', () => {
+                    this.updateLineNumbers();
+                    this.saveCurrentFileContent();
+                });
+                
+                // AI Assistant
+                document.getElementById('ai-prompt-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleAIGeneration();
+                });
+                
+                // AI suggestions
+                document.querySelectorAll('.suggestion-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const prompt = item.textContent.replace('💡 Try: ', '').replace(/"/g, '');
+                        document.getElementById('ai-prompt').value = prompt;
+                    });
+                });
+                
+                // Output panel
+                document.getElementById('clear-output').addEventListener('click', () => this.clearOutput());
+                
+                // Toggle AI panel
+                document.getElementById('toggle-ai-panel').addEventListener('click', () => this.toggleAIPanel());
+            },
+            
+            createDefaultFile() {
+                if (this.files.length === 0) {
+                    const defaultFile = {
+                        id: Date.now(),
+                        name: 'main.js',
+                        language: 'javascript',
+                        content: `// Welcome to AI IDE!\n// Type your code here or use AI generation below...\n\nfunction hello() {\n    console.log('Hello, AI Universe!');\n}\n\nhello();`,
+                        created: new Date().toISOString()
+                    };
+                    this.files.push(defaultFile);
+                    this.currentFile = defaultFile;
+                }
+                this.renderFiles();
+                this.renderTabs();
+                this.loadFileContent();
+            },
+            
+            createNewFile() {
+                const name = this.showPrompt('Enter file name:', `new_file.${this.getFileExtension()}`);
+                if (!name) return;
+                
+                const newFile = {
+                    id: Date.now(),
+                    name,
+                    language: this.currentLanguage,
+                    content: this.getTemplateContent(this.currentLanguage),
+                    created: new Date().toISOString()
+                };
+                
+                this.files.push(newFile);
+                this.currentFile = newFile;
+                this.renderFiles();
+                this.renderTabs();
+                this.loadFileContent();
+                this.saveData();
+            },
+            
+            showPrompt(message, defaultValue = '') {
+                // Custom prompt since we can't use browser prompt()
+                const modal = document.createElement('div');
+                modal.className = 'fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50';
+                
+                modal.innerHTML = `
+                    <div style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; max-width: 400px; width: 90%;">
+                        <h3 style="color: var(--text-primary); margin: 0 0 16px 0;">${message}</h3>
+                        <input type="text" id="prompt-input" value="${defaultValue}" style="width: 100%; background: var(--bg-surface-light); border: 1px solid var(--border); color: var(--text-primary); padding: 12px; border-radius: 8px; font-size: 16px; outline: none; margin-bottom: 16px;">
+                        <div style="display: flex; gap: 12px; justify-content: end;">
+                            <button onclick="this.closest('.fixed').remove()" style="background: var(--bg-surface-light); border: 1px solid var(--border); color: var(--text-primary); padding: 8px 16px; border-radius: 6px; cursor: pointer;">Cancel</button>
+                            <button id="prompt-ok" style="background: var(--primary); border: none; color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer;">OK</button>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(modal);
+                
+                const input = modal.querySelector('#prompt-input');
+                input.focus();
+                input.select();
+                
+                return new Promise((resolve) => {
+                    const handleSubmit = () => {
+                        const value = input.value.trim();
+                        modal.remove();
+                        resolve(value || null);
+                    };
+                    
+                    modal.querySelector('#prompt-ok').addEventListener('click', handleSubmit);
+                    input.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') handleSubmit();
+                    });
+                    
+                    modal.addEventListener('click', (e) => {
+                        if (e.target === modal) {
+                            modal.remove();
+                            resolve(null);
+                        }
+                    });
+                });
+            },
+            
+            getFileExtension() {
+                const extensions = {
+                    javascript: 'js',
+                    typescript: 'ts',
+                    python: 'py',
+                    html: 'html',
+                    css: 'css',
+                    scss: 'scss',
+                    json: 'json',
+                    xml: 'xml',
+                    markdown: 'md',
+                    yaml: 'yml',
+                    sql: 'sql',
+                    bash: 'sh',
+                    php: 'php',
+                    java: 'java',
+                    csharp: 'cs',
+                    cpp: 'cpp',
+                    go: 'go',
+                    rust: 'rs',
+                    swift: 'swift',
+                    kotlin: 'kt'
+                };
+                return extensions[this.currentLanguage] || 'txt';
+            },
+            
+            getTemplateContent(language) {
+                const templates = {
+                    javascript: '// New JavaScript file\n\nfunction main() {\n    // Your code here\n    console.log("Hello from JavaScript!");\n}\n\nmain();',
+                    
+                    typescript: '// New TypeScript file\n\nfunction main(): void {\n    // Your code here\n    console.log("Hello from TypeScript!");\n}\n\nmain();',
+                    
+                    python: '# New Python file\n\ndef main():\n    # Your code here\n    print("Hello from Python!")\n\nif __name__ == "__main__":\n    main()',
+                    
+                    html: '<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>Document</title>\n</head>\n<body>\n    <!-- Your content here -->\n    <h1>Hello World!</h1>\n</body>\n</html>',
+                    
+                    css: '/* New CSS file */\n\nbody {\n    margin: 0;\n    padding: 0;\n    font-family: Arial, sans-serif;\n    background-color: #f0f0f0;\n}\n\nh1 {\n    color: #333;\n    text-align: center;\n}',
+                    
+                    scss: '// New SCSS file\n\n$primary-color: #007bff;\n$font-family: Arial, sans-serif;\n\nbody {\n    margin: 0;\n    padding: 0;\n    font-family: $font-family;\n    \n    h1 {\n        color: $primary-color;\n        text-align: center;\n    }\n}',
+                    
+                    json: '{\n    "name": "example-project",\n    "version": "1.0.0",\n    "description": "A sample project",\n    "main": "index.js",\n    "scripts": {\n        "start": "node index.js"\n    }\n}',
+                    
+                    xml: '<?xml version="1.0" encoding="UTF-8"?>\n<root>\n    <item id="1">\n        <name>Example</name>\n        <value>Sample data</value>\n    </item>\n</root>',
+                    
+                    markdown: '# New Document\n\nThis is a **markdown** file.\n\n## Features\n\n- Easy to write\n- Easy to read\n- Converts to HTML\n\n### Code Example\n\n```javascript\nconsole.log("Hello World!");\n```',
+                    
+                    yaml: '# New YAML configuration file\n\nname: example-project\nversion: 1.0.0\ndescription: A sample configuration\n\nconfig:\n  debug: true\n  port: 3000\n  database:\n    host: localhost\n    port: 5432',
+                    
+                    sql: '-- New SQL file\n\nCREATE TABLE users (\n    id SERIAL PRIMARY KEY,\n    username VARCHAR(50) NOT NULL,\n    email VARCHAR(100) NOT NULL,\n    created_at TIMESTAMP DEFAULT NOW()\n);\n\nINSERT INTO users (username, email) VALUES\n(\'john_doe\', \'john@example.com\'),\n(\'jane_smith\', \'jane@example.com\');',
+                    
+                    bash: '#!/bin/bash\n\n# New Bash script\n\necho "Hello from Bash!"\n\n# Variables\nNAME="World"\necho "Hello, $NAME!"\n\n# Function\ngreet() {\n    echo "Greetings, $1!"\n}\n\ngreet "Developer"',
+                    
+                    php: '<?php\n\n// New PHP file\n\nclass Example {\n    private $message;\n    \n    public function __construct($message = "Hello from PHP!") {\n        $this->message = $message;\n    }\n    \n    public function display() {\n        echo $this->message;\n    }\n}\n\n$example = new Example();\n$example->display();\n\n?>',
+                    
+                    java: '// New Java file\n\npublic class Example {\n    private String message;\n    \n    public Example() {\n        this.message = "Hello from Java!";\n    }\n    \n    public void display() {\n        System.out.println(message);\n    }\n    \n    public static void main(String[] args) {\n        Example example = new Example();\n        example.display();\n    }\n}',
+                    
+                    csharp: '// New C# file\n\nusing System;\n\nnamespace Example\n{\n    class Program\n    {\n        private string message = "Hello from C#!";\n        \n        public void Display()\n        {\n            Console.WriteLine(message);\n        }\n        \n        static void Main(string[] args)\n        {\n            Program program = new Program();\n            program.Display();\n        }\n    }\n}',
+                    
+                    cpp: '// New C++ file\n\n#include <iostream>\n#include <string>\n\nclass Example {\nprivate:\n    std::string message;\n    \npublic:\n    Example() : message("Hello from C++!") {}\n    \n    void display() {\n        std::cout << message << std::endl;\n    }\n};\n\nint main() {\n    Example example;\n    example.display();\n    return 0;\n}',
+                    
+                    go: '// New Go file\n\npackage main\n\nimport "fmt"\n\ntype Example struct {\n    message string\n}\n\nfunc NewExample() *Example {\n    return &Example{\n        message: "Hello from Go!",\n    }\n}\n\nfunc (e *Example) Display() {\n    fmt.Println(e.message)\n}\n\nfunc main() {\n    example := NewExample()\n    example.Display()\n}',
+                    
+                    rust: '// New Rust file\n\nstruct Example {\n    message: String,\n}\n\nimpl Example {\n    fn new() -> Self {\n        Example {\n            message: String::from("Hello from Rust!"),\n        }\n    }\n    \n    fn display(&self) {\n        println!("{}", self.message);\n    }\n}\n\nfn main() {\n    let example = Example::new();\n    example.display();\n}',
+                    
+                    swift: '// New Swift file\n\nimport Foundation\n\nclass Example {\n    private let message: String\n    \n    init(message: String = "Hello from Swift!") {\n        self.message = message\n    }\n    \n    func display() {\n        print(message)\n    }\n}\n\nlet example = Example()\nexample.display()',
+                    
+                    kotlin: '// New Kotlin file\n\nclass Example(private val message: String = "Hello from Kotlin!") {\n    fun display() {\n        println(message)\n    }\n}\n\nfun main() {\n    val example = Example()\n    example.display()\n}'
+                };
+                return templates[language] || '// New file';
+            },
+            
+            renderFiles() {
+                const fileList = document.getElementById('file-list');
+                fileList.innerHTML = '';
+                
+                this.files.forEach(file => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = `file-item ${file.id === this.currentFile?.id ? 'active' : ''}`;
+                    fileItem.innerHTML = `${this.getFileIcon(file.language)} ${file.name}`;
+                    fileItem.addEventListener('click', () => this.openFile(file));
+                    fileList.appendChild(fileItem);
+                });
+            },
+            
+            renderTabs() {
+                const tabs = document.getElementById('editor-tabs');
+                tabs.innerHTML = '';
+                
+                this.files.forEach(file => {
+                    const tab = document.createElement('div');
+                    tab.className = `editor-tab ${file.id === this.currentFile?.id ? 'active' : ''}`;
+                    tab.innerHTML = `
+                        ${this.getFileIcon(file.language)} ${file.name}
+                        <span class="close-btn" onclick="event.stopPropagation(); ide.closeFile(${file.id})">×</span>
+                    `;
+                    tab.addEventListener('click', () => this.openFile(file));
+                    tabs.appendChild(tab);
+                });
+            },
+            
+            getFileIcon(language) {
+                const icons = {
+                    javascript: '📄',
+                    typescript: '📘',
+                    python: '🐍',
+                    html: '🌐',
+                    css: '🎨',
+                    scss: '🎨',
+                    json: '📋',
+                    xml: '📊',
+                    markdown: '📝',
+                    yaml: '⚙️',
+                    sql: '🗄️',
+                    bash: '💻',
+                    php: '🐘',
+                    java: '☕',
+                    csharp: '⚡',
+                    cpp: '⚡',
+                    go: '🐹',
+                    rust: '🦀',
+                    swift: '🍎',
+                    kotlin: '🎯'
+                };
+                return icons[language] || '📄';
+            },
+            
+            openFile(file) {
+                if (this.currentFile) {
+                    this.saveCurrentFileContent();
+                }
+                this.currentFile = file;
+                this.currentLanguage = file.language;
+                document.getElementById('language-selector').value = file.language;
+                this.loadFileContent();
+                this.renderFiles();
+                this.renderTabs();
+            },
+            
+            closeFile(fileId) {
+                const fileIndex = this.files.findIndex(f => f.id === fileId);
+                if (fileIndex === -1) return;
+                
+                const file = this.files[fileIndex];
+                this.files.splice(fileIndex, 1);
+                
+                if (this.currentFile?.id === fileId) {
+                    this.currentFile = this.files[0] || null;
+                    if (this.currentFile) {
+                        this.loadFileContent();
+                    } else {
+                        document.getElementById('code-editor').value = '';
+                        this.createDefaultFile();
+                    }
+                }
+                
+                this.renderFiles();
+                this.renderTabs();
+                this.saveData();
+            },
+            
+            loadFileContent() {
+                if (this.currentFile) {
+                    document.getElementById('code-editor').value = this.currentFile.content;
+                    this.updateLineNumbers();
+                }
+            },
+            
+            saveCurrentFileContent() {
+                if (this.currentFile) {
+                    this.currentFile.content = document.getElementById('code-editor').value;
+                    this.saveData();
+                }
+            },
+            
+            saveCurrentFile() {
+                this.saveCurrentFileContent();
+                this.addToOutput(`✅ Saved ${this.currentFile?.name}`, 'success');
+            },
+            
+            updateCurrentFileLanguage() {
+                if (this.currentFile) {
+                    this.currentFile.language = this.currentLanguage;
+                    this.renderFiles();
+                    this.renderTabs();
+                    this.saveData();
+                }
+            },
+            
+            updateLineNumbers() {
+                const editor = document.getElementById('code-editor');
+                const lineNumbers = document.getElementById('line-numbers');
+                const lines = editor.value.split('\n').length;
+                const numbers = Array.from({length: lines}, (_, i) => i + 1).join('\n');
+                lineNumbers.textContent = numbers;
+            },
+            
+            async handleAIGeneration() {
+                const prompt = document.getElementById('ai-prompt').value.trim();
+                if (!prompt) return;
+                
+                const generateBtn = document.querySelector('.ai-generate-btn');
+                const originalText = generateBtn.textContent;
+                generateBtn.textContent = '🤖 Generating...';
+                generateBtn.disabled = true;
+                
+                try {
+                    // Build context-aware prompt for code generation
+                    const codeContext = this.currentFile ? 
+                        `Current file: ${this.currentFile.name} (${this.currentLanguage})\nExisting code:\n${this.currentFile.content}\n\n` : '';
+                    
+                    const enhancedPrompt = `You are an expert software developer. Generate clean, well-commented ${this.currentLanguage} code for the following request. Provide ONLY the code without explanations or markdown formatting.
+
+${codeContext}Request: ${prompt}`;
+                    
+                    const context = {
+                        memories: getSharedData('memories') || [],
+                        conversationHistory: [],
+                        moduleName: 'ide'
+                    };
+                    
+                    const generatedCode = await AIAgentService.generateResponse(enhancedPrompt, context);
+                    
+                    // Insert generated code into editor
+                    const editor = document.getElementById('code-editor');
+                    const currentContent = editor.value;
+                    const newContent = currentContent ? `${currentContent}\n\n// AI Generated:\n${generatedCode}` : generatedCode;
+                    
+                    editor.value = newContent;
+                    this.updateLineNumbers();
+                    this.saveCurrentFileContent();
+                    
+                    // Clear prompt and show success
+                    document.getElementById('ai-prompt').value = '';
+                    this.addToOutput(`🤖 AI Generated code for: "${prompt}"`, 'info');
+                    
+                } catch (error) {
+                    this.addToOutput(`❌ AI Generation failed: ${error.message}`, 'error');
+                } finally {
+                    generateBtn.textContent = originalText;
+                    generateBtn.disabled = false;
+                }
+            },
+            
+            runCode() {
+                if (!this.currentFile) {
+                    this.addToOutput('❌ No file to run', 'error');
+                    return;
+                }
+                
+                const code = this.currentFile.content;
+                this.addToOutput(`🚀 Running ${this.currentFile.name}...`, 'info');
+                
+                try {
+                    // Simple code execution simulation
+                    if (this.currentLanguage === 'javascript') {
+                        // Capture console.log outputs
+                        const originalLog = console.log;
+                        const outputs = [];
+                        console.log = (...args) => {
+                            outputs.push(args.join(' '));
+                            originalLog(...args);
+                        };
+                        
+                        // Execute code in try-catch
+                        eval(code);
+                        console.log = originalLog;
+                        
+                        if (outputs.length > 0) {
+                            outputs.forEach(output => this.addToOutput(output, 'success'));
+                        } else {
+                            this.addToOutput('✅ Code executed successfully (no output)', 'success');
+                        }
+                        
+                    } else {
+                        // For other languages, show simulation message
+                        this.addToOutput(`⚠️ ${this.currentLanguage} execution simulation - code syntax appears valid`, 'info');
+                        this.addToOutput('📝 In a real IDE, this would execute in the appropriate runtime', 'info');
+                    }
+                    
+                } catch (error) {
+                    this.addToOutput(`❌ Runtime Error: ${error.message}`, 'error');
+                }
+            },
+            
+            addToOutput(message, type = 'info') {
+                const output = document.getElementById('output-content');
+                const timestamp = new Date().toLocaleTimeString();
+                const outputLine = document.createElement('div');
+                outputLine.className = `output-${type}`;
+                outputLine.textContent = `[${timestamp}] ${message}`;
+                output.appendChild(outputLine);
+                output.scrollTop = output.scrollHeight;
+            },
+            
+            clearOutput() {
+                document.getElementById('output-content').innerHTML = 
+                    '<div class="output-welcome">Ready to run your code! Click the ▶️ button to execute.</div>';
+            },
+            
+            toggleAIPanel() {
+                const panel = document.querySelector('.ai-panel');
+                panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+            },
+            
+            // Data persistence
+            saveData() {
+                try {
+                    const dataToSave = {
+                        files: this.files,
+                        currentFileId: this.currentFile?.id,
+                        currentLanguage: this.currentLanguage
+                    };
+                    localStorage.setItem('ai-universe-ide', JSON.stringify(dataToSave));
+                } catch (error) {
+                    console.error('Failed to save IDE data:', error);
+                }
+            },
+            
+            loadData() {
+                try {
+                    const savedData = localStorage.getItem('ai-universe-ide');
+                    if (savedData) {
+                        const data = JSON.parse(savedData);
+                        this.files = data.files || [];
+                        this.currentLanguage = data.currentLanguage || 'javascript';
+                        
+                        if (data.currentFileId) {
+                            this.currentFile = this.files.find(f => f.id === data.currentFileId) || null;
+                        }
+                    }
+                } catch (error) {
+                    console.error('Failed to load IDE data:', error);
+                }
+            }
+        };
+
+        // Update loadModule to initialize IDE when loaded
+        const originalLoadModule = loadModule;
+        window.loadModule = async function(moduleName) {
+            await originalLoadModule(moduleName);
+            
+            if (moduleName === 'ide' && !AppState.modules[moduleName].initialized) {
+                IDEModule.init();
+                AppState.modules[moduleName].initialized = true;
+                console.log('✅ IDE module initialized');
+            }
+        };
+
+        // Update StatusModule to show IDE-specific status
+        const originalUpdateModuleStatusInfo = StatusModule.updateModuleStatusInfo;
+        StatusModule.updateModuleStatusInfo = function() {
+            const moduleName = AppState.currentModule;
+            const statusInfoEl = document.getElementById('module-status-info');
+            
+            if (moduleName === 'ide') {
+                const fileCount = IDEModule.files?.length || 0;
+                const currentFile = IDEModule.currentFile?.name || 'No file';
+                statusInfoEl.innerHTML = `Files: ${fileCount} • ${currentFile}`;
+            } else {
+                originalUpdateModuleStatusInfo.call(this);
+            }
+            
+            // Trial countdown logic (unchanged)
+            if (!subscriptionManager.modules[moduleName].free && 
+                !subscriptionManager.hasModule(moduleName) && 
+                !subscriptionManager.isTrialExpired(moduleName)) 
+            {
+                const trialStart = subscriptionManager.trialUsed[moduleName];
+                const threeDays = 3 * 24 * 60 * 60 * 1000;
+                const elapsed = Date.now() - trialStart;
+                const remaining = threeDays - elapsed;
+
+                if (remaining > 0) {
+                    const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
+                    const hours = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+
+                    statusInfoEl.innerHTML = `
+                        <span style="color: var(--accent); font-weight: 600;">
+                            TRIAL: ${days}d ${hours.toString().padStart(2, '0')}h ${minutes.toString().padStart(2, '0')}m
+                        </span>
+                    `;
+                } else {
+                    statusInfoEl.innerHTML = `<span style="color: #ff4444; font-weight: 600;">TRIAL ENDED</span>`;
+                    generateTabs();
+                }
+            }
+        };
+
+        // --- Advanced IDE Features ---
+        
+        // Syntax Highlighter
+        class SyntaxHighlighter {
+            static highlight(text, language) {
+                const tokens = this.tokenize(text, language);
+                return this.renderTokens(tokens);
+            }
+            
+            static tokenize(text, language) {
+                const rules = this.getRules(language);
+                const tokens = [];
+                let remaining = text;
+                let line = 1;
+                let column = 1;
+                
+                while (remaining.length > 0) {
+                    let matched = false;
+                    
+                    for (const rule of rules) {
+                        const match = remaining.match(rule.pattern);
+                        if (match && match.index === 0) {
+                            tokens.push({
+                                type: rule.type,
+                                value: match[0],
+                                line,
+                                column
+                            });
+                            
+                            const consumed = match[0];
+                            remaining = remaining.slice(consumed.length);
+                            
+                            // Update line/column tracking
+                            for (const char of consumed) {
+                                if (char === '\n') {
+                                    line++;
+                                    column = 1;
+                                } else {
+                                    column++;
+                                }
+                            }
+                            
+                            matched = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!matched) {
+                        tokens.push({
+                            type: 'text',
+                            value: remaining[0],
+                            line,
+                            column
+                        });
+                        
+                        if (remaining[0] === '\n') {
+                            line++;
+                            column = 1;
+                        } else {
+                            column++;
+                        }
+                        
+                        remaining = remaining.slice(1);
+                    }
+                }
+                
+                return tokens;
+            }
+            
+            static getRules(language) {
+                const commonRules = [
+                    { type: 'comment', pattern: /^\/\/.*$/m },
+                    { type: 'comment', pattern: /^\/\*[\s\S]*?\*\//m },
+                    { type: 'string', pattern: /^"(?:[^"\\]|\\.)*"/m },
+                    { type: 'string', pattern: /^'(?:[^'\\]|\\.)*'/m },
+                    { type: 'string', pattern: /^`(?:[^`\\]|\\.)*`/m },
+                    { type: 'number', pattern: /^\d+\.?\d*/m }
+                ];
+                
+                const languageRules = {
+                    javascript: [
+                        { type: 'keyword', pattern: /^(function|var|let|const|if|else|for|while|return|class|import|export|async|await|try|catch|finally)\b/m },
+                        { type: 'builtin', pattern: /^(console|window|document|Array|Object|String|Number|Boolean|JSON)\b/m },
+                        ...commonRules,
+                        { type: 'operator', pattern: /^[+\-*/%=<>!&|]+/m },
+                        { type: 'punctuation', pattern: /^[{}()\[\];.,]/m }
+                    ],
+                    python: [
+                        { type: 'keyword', pattern: /^(def|class|if|elif|else|for|while|return|import|from|try|except|finally|with|as|pass|break|continue)\b/m },
+                        { type: 'builtin', pattern: /^(print|len|range|list|dict|str|int|float|bool)\b/m },
+                        ...commonRules,
+                        { type: 'operator', pattern: /^[+\-*/%=<>!&|]+/m },
+                        { type: 'punctuation', pattern: /^[{}()\[\]:.,]/m }
+                    ],
+                    html: [
+                        { type: 'tag', pattern: /^<\/?[a-zA-Z][a-zA-Z0-9]*(?:\s[^>]*)?>/ },
+                        { type: 'attr-name', pattern: /^\s+[a-zA-Z-]+(?=\s*=)/m },
+                        { type: 'attr-value', pattern: /^=\s*"[^"]*"/m },
+                        { type: 'attr-value', pattern: /^=\s*'[^']*'/m },
+                        { type: 'comment', pattern: /^<!--[\s\S]*?-->/m }
+                    ],
+                    css: [
+                        { type: 'property', pattern: /^[a-zA-Z-]+(?=\s*:)/m },
+                        { type: 'string', pattern: /^"[^"]*"/m },
+                        { type: 'string', pattern: /^'[^']*'/m },
+                        { type: 'comment', pattern: /^\/\*[\s\S]*?\*\//m },
+                        { type: 'punctuation', pattern: /^[{}();:,]/m }
+                    ]
+                };
+                
+                return languageRules[language] || commonRules;
+            }
+            
+            static renderTokens(tokens) {
+                return tokens.map(token => {
+                    if (token.type === 'text') {
+                        return token.value;
+                    }
+                    return `<span class="token ${token.type}">${this.escapeHtml(token.value)}</span>`;
+                }).join('');
+            }
+            
+            static escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+        
+        // Auto-completion Engine
+        class AutoCompleter {
+            static suggestions = {
+                javascript: [
+                    { text: 'function', type: 'keyword', icon: '🔧' },
+                    { text: 'console.log', type: 'method', icon: '📝' },
+                    { text: 'document.getElementById', type: 'method', icon: '🌐' },
+                    { text: 'addEventListener', type: 'method', icon: '👂' },
+                    { text: 'querySelector', type: 'method', icon: '🎯' },
+                    { text: 'setTimeout', type: 'function', icon: '⏰' },
+                    { text: 'fetch', type: 'function', icon: '📡' },
+                    { text: 'Promise', type: 'class', icon: '🤝' },
+                    { text: 'async', type: 'keyword', icon: '⚡' },
+                    { text: 'await', type: 'keyword', icon: '⏳' }
+                ],
+                
+                typescript: [
+                    { text: 'interface', type: 'keyword', icon: '📋' },
+                    { text: 'type', type: 'keyword', icon: '🏷️' },
+                    { text: 'function', type: 'keyword', icon: '🔧' },
+                    { text: 'class', type: 'keyword', icon: '🏗️' },
+                    { text: 'public', type: 'modifier', icon: '🔓' },
+                    { text: 'private', type: 'modifier', icon: '🔒' },
+                    { text: 'readonly', type: 'modifier', icon: '👁️' },
+                    { text: 'string', type: 'type', icon: '📝' },
+                    { text: 'number', type: 'type', icon: '🔢' },
+                    { text: 'boolean', type: 'type', icon: '✅' }
+                ],
+                
+                python: [
+                    { text: 'def', type: 'keyword', icon: '🔧' },
+                    { text: 'print', type: 'function', icon: '📝' },
+                    { text: 'class', type: 'keyword', icon: '🏗️' },
+                    { text: 'import', type: 'keyword', icon: '📦' },
+                    { text: 'for', type: 'keyword', icon: '🔄' },
+                    { text: 'if', type: 'keyword', icon: '❓' },
+                    { text: 'len', type: 'function', icon: '📏' },
+                    { text: 'range', type: 'function', icon: '🔢' },
+                    { text: 'list', type: 'type', icon: '📋' },
+                    { text: 'dict', type: 'type', icon: '📚' }
+                ],
+                
+                html: [
+                    { text: '<div>', type: 'tag', icon: '📦' },
+                    { text: '<span>', type: 'tag', icon: '📝' },
+                    { text: '<button>', type: 'tag', icon: '🔘' },
+                    { text: '<input>', type: 'tag', icon: '✏️' },
+                    { text: '<img>', type: 'tag', icon: '🖼️' },
+                    { text: '<a href="">', type: 'tag', icon: '🔗' },
+                    { text: 'class=""', type: 'attr', icon: '🎨' },
+                    { text: 'id=""', type: 'attr', icon: '🆔' },
+                    { text: 'style=""', type: 'attr', icon: '💄' },
+                    { text: 'onclick=""', type: 'attr', icon: '👆' }
+                ],
+                
+                css: [
+                    { text: 'display', type: 'property', icon: '👁️' },
+                    { text: 'color', type: 'property', icon: '🎨' },
+                    { text: 'background', type: 'property', icon: '🖼️' },
+                    { text: 'margin', type: 'property', icon: '📏' },
+                    { text: 'padding', type: 'property', icon: '🔲' },
+                    { text: 'border', type: 'property', icon: '📦' },
+                    { text: 'font-size', type: 'property', icon: '📝' },
+                    { text: 'width', type: 'property', icon: '↔️' },
+                    { text: 'height', type: 'property', icon: '↕️' },
+                    { text: 'position', type: 'property', icon: '📍' }
+                ],
+                
+                scss: [
+                    { text: '$variable', type: 'variable', icon: '💲' },
+                    { text: '@mixin', type: 'keyword', icon: '🔧' },
+                    { text: '@include', type: 'keyword', icon: '📦' },
+                    { text: '@extend', type: 'keyword', icon: '🔗' },
+                    { text: '@import', type: 'keyword', icon: '📥' },
+                    { text: 'color', type: 'property', icon: '🎨' },
+                    { text: 'display', type: 'property', icon: '👁️' },
+                    { text: 'margin', type: 'property', icon: '📏' },
+                    { text: 'padding', type: 'property', icon: '🔲' },
+                    { text: '&:hover', type: 'selector', icon: '👆' }
+                ],
+                
+                java: [
+                    { text: 'public', type: 'modifier', icon: '🔓' },
+                    { text: 'private', type: 'modifier', icon: '🔒' },
+                    { text: 'class', type: 'keyword', icon: '🏗️' },
+                    { text: 'interface', type: 'keyword', icon: '📋' },
+                    { text: 'String', type: 'type', icon: '📝' },
+                    { text: 'int', type: 'type', icon: '🔢' },
+                    { text: 'System.out.println', type: 'method', icon: '📝' },
+                    { text: 'new', type: 'keyword', icon: '✨' },
+                    { text: 'static', type: 'modifier', icon: '🔧' },
+                    { text: 'void', type: 'type', icon: '⭕' }
+                ],
+                
+                csharp: [
+                    { text: 'public', type: 'modifier', icon: '🔓' },
+                    { text: 'private', type: 'modifier', icon: '🔒' },
+                    { text: 'class', type: 'keyword', icon: '🏗️' },
+                    { text: 'interface', type: 'keyword', icon: '📋' },
+                    { text: 'string', type: 'type', icon: '📝' },
+                    { text: 'int', type: 'type', icon: '🔢' },
+                    { text: 'Console.WriteLine', type: 'method', icon: '📝' },
+                    { text: 'new', type: 'keyword', icon: '✨' },
+                    { text: 'static', type: 'modifier', icon: '🔧' },
+                    { text: 'void', type: 'type', icon: '⭕' }
+                ],
+                
+                sql: [
+                    { text: 'SELECT', type: 'keyword', icon: '🔍' },
+                    { text: 'FROM', type: 'keyword', icon: '📊' },
+                    { text: 'WHERE', type: 'keyword', icon: '🔎' },
+                    { text: 'INSERT INTO', type: 'keyword', icon: '➕' },
+                    { text: 'UPDATE', type: 'keyword', icon: '✏️' },
+                    { text: 'DELETE', type: 'keyword', icon: '🗑️' },
+                    { text: 'CREATE TABLE', type: 'keyword', icon: '🏗️' },
+                    { text: 'ALTER TABLE', type: 'keyword', icon: '🔧' },
+                    { text: 'JOIN', type: 'keyword', icon: '🔗' },
+                    { text: 'ORDER BY', type: 'keyword', icon: '📈' }
+                ],
+                
+                php: [
+                    { text: '<?php', type: 'tag', icon: '🐘' },
+                    { text: 'echo', type: 'function', icon: '📝' },
+                    { text: 'print', type: 'function', icon: '🖨️' },
+                    { text: 'function', type: 'keyword', icon: '🔧' },
+                    { text: 'class', type: 'keyword', icon: '🏗️' },
+                    { text: '$variable', type: 'variable', icon: '💲' },
+                    { text: 'if', type: 'keyword', icon: '❓' },
+                    { text: 'foreach', type: 'keyword', icon: '🔄' },
+                    { text: 'array', type: 'function', icon: '📋' },
+                    { text: 'isset', type: 'function', icon: '✅' }
+                ],
+                
+                go: [
+                    { text: 'func', type: 'keyword', icon: '🔧' },
+                    { text: 'package', type: 'keyword', icon: '📦' },
+                    { text: 'import', type: 'keyword', icon: '📥' },
+                    { text: 'type', type: 'keyword', icon: '🏷️' },
+                    { text: 'struct', type: 'keyword', icon: '🏗️' },
+                    { text: 'interface', type: 'keyword', icon: '📋' },
+                    { text: 'fmt.Println', type: 'function', icon: '📝' },
+                    { text: 'make', type: 'function', icon: '✨' },
+                    { text: 'append', type: 'function', icon: '➕' },
+                    { text: 'range', type: 'keyword', icon: '🔄' }
+                ],
+                
+                rust: [
+                    { text: 'fn', type: 'keyword', icon: '🔧' },
+                    { text: 'struct', type: 'keyword', icon: '🏗️' },
+                    { text: 'impl', type: 'keyword', icon: '⚙️' },
+                    { text: 'let', type: 'keyword', icon: '📦' },
+                    { text: 'mut', type: 'keyword', icon: '🔄' },
+                    { text: 'pub', type: 'keyword', icon: '🔓' },
+                    { text: 'println!', type: 'macro', icon: '📝' },
+                    { text: 'Vec', type: 'type', icon: '📋' },
+                    { text: 'String', type: 'type', icon: '📝' },
+                    { text: 'Option', type: 'type', icon: '❓' }
+                ],
+                
+                bash: [
+                    { text: '#!/bin/bash', type: 'shebang', icon: '🔝' },
+                    { text: 'echo', type: 'command', icon: '📝' },
+                    { text: 'if', type: 'keyword', icon: '❓' },
+                    { text: 'for', type: 'keyword', icon: '🔄' },
+                    { text: 'while', type: 'keyword', icon: '🔄' },
+                    { text: 'function', type: 'keyword', icon: '🔧' },
+                    { text: 'export', type: 'keyword', icon: '📤' },
+                    { text: 'chmod', type: 'command', icon: '🔐' },
+                    { text: 'grep', type: 'command', icon: '🔍' },
+                    { text: 'sed', type: 'command', icon: '✏️' }
+                ]
+            };
+            
+            static getSuggestions(text, language, cursorPos) {
+                const beforeCursor = text.slice(0, cursorPos);
+                const words = beforeCursor.split(/\s+/);
+                const currentWord = words[words.length - 1] || '';
+                
+                if (currentWord.length < 1) return [];
+                
+                const suggestions = this.suggestions[language] || [];
+                return suggestions
+                    .filter(s => s.text.toLowerCase().startsWith(currentWord.toLowerCase()))
+                    .slice(0, 10);
+            }
+            
+            static insertSuggestion(editor, suggestion, currentWord) {
+                const cursorPos = editor.selectionStart;
+                const text = editor.value;
+                const beforeCursor = text.slice(0, cursorPos);
+                const afterCursor = text.slice(cursorPos);
+                
+                // Replace the current word with the suggestion
+                const wordStart = beforeCursor.lastIndexOf(currentWord);
+                const newText = text.slice(0, wordStart) + suggestion.text + afterCursor;
+                
+                editor.value = newText;
+                editor.selectionStart = editor.selectionEnd = wordStart + suggestion.text.length;
+            }
+        }
+        
+        // Git Integration (Simulated)
+        class GitManager {
+            static repository = null;
+            static commits = [];
+            static stagedFiles = [];
+            static changes = [];
+            
+            static init() {
+                this.repository = {
+                    id: Date.now(),
+                    name: 'ai-universe-project',
+                    created: new Date().toISOString(),
+                    branch: 'main'
+                };
+                this.commits = [];
+                this.stagedFiles = [];
+                this.changes = [];
+                this.saveToStorage();
+                return true;
+            }
+            
+            static getStatus() {
+                return {
+                    repository: this.repository,
+                    changes: this.changes,
+                    staged: this.stagedFiles,
+                    commits: this.commits
+                };
+            }
+            
+            static trackFileChanges(files) {
+                if (!this.repository) return;
+                
+                const newChanges = [];
+                files.forEach(file => {
+                    const lastCommit = this.getLastCommitForFile(file.name);
+                    if (!lastCommit || lastCommit.content !== file.content) {
+                        newChanges.push({
+                            file: file.name,
+                            status: lastCommit ? 'modified' : 'untracked',
+                            content: file.content
+                        });
+                    }
+                });
+                
+                this.changes = newChanges;
+                this.saveToStorage();
+            }
+            
+            static addFile(fileName) {
+                const change = this.changes.find(c => c.file === fileName);
+                if (change && !this.stagedFiles.includes(fileName)) {
+                    this.stagedFiles.push(fileName);
+                    this.saveToStorage();
+                    return true;
+                }
+                return false;
+            }
+            
+            static addAll() {
+                this.stagedFiles = [...new Set([...this.stagedFiles, ...this.changes.map(c => c.file)])];
+                this.saveToStorage();
+            }
+            
+            static commit(message) {
+                if (this.stagedFiles.length === 0) return false;
+                
+                const commit = {
+                    id: Date.now(),
+                    message,
+                    author: 'AI Universe User',
+                    timestamp: new Date().toISOString(),
+                    files: this.stagedFiles.map(fileName => {
+                        const change = this.changes.find(c => c.file === fileName);
+                        return {
+                            name: fileName,
+                            content: change ? change.content : '',
+                            status: change ? change.status : 'added'
+                        };
+                    })
+                };
+                
+                this.commits.unshift(commit);
+                
+                // Remove committed files from changes and staged
+                this.changes = this.changes.filter(c => !this.stagedFiles.includes(c.file));
+                this.stagedFiles = [];
+                
+                this.saveToStorage();
+                return true;
+            }
+            
+            static getLastCommitForFile(fileName) {
+                for (const commit of this.commits) {
+                    const file = commit.files.find(f => f.name === fileName);
+                    if (file) return file;
+                }
+                return null;
+            }
+            
+            static saveToStorage() {
+                try {
+                    const data = {
+                        repository: this.repository,
+                        commits: this.commits,
+                        stagedFiles: this.stagedFiles,
+                        changes: this.changes
+                    };
+                    localStorage.setItem('ai-universe-git', JSON.stringify(data));
+                } catch (error) {
+                    console.error('Failed to save git data:', error);
+                }
+            }
+            
+            static loadFromStorage() {
+                try {
+                    const data = localStorage.getItem('ai-universe-git');
+                    if (data) {
+                        const parsed = JSON.parse(data);
+                        this.repository = parsed.repository;
+                        this.commits = parsed.commits || [];
+                        this.stagedFiles = parsed.stagedFiles || [];
+                        this.changes = parsed.changes || [];
+                    }
+                } catch (error) {
+                    console.error('Failed to load git data:', error);
+                }
+            }
+        }
+        
+        // Live Preview Manager
+        class PreviewManager {
+            static isVisible = false;
+            static lastHtmlContent = '';
+            static lastCssContent = '';
+            
+            static toggle() {
+                const panel = document.getElementById('preview-panel');
+                this.isVisible = !this.isVisible;
+                panel.style.display = this.isVisible ? 'flex' : 'none';
+                
+                if (this.isVisible) {
+                    this.updatePreview();
+                }
+            }
+            
+            static updatePreview() {
+                if (!this.isVisible) return;
+                
+                const htmlFile = IDEModule.files.find(f => f.language === 'html');
+                const cssFile = IDEModule.files.find(f => f.language === 'css');
+                
+                let htmlContent = htmlFile ? htmlFile.content : '<p>No HTML file found</p>';
+                let cssContent = cssFile ? cssFile.content : '';
+                
+                // Only update if content changed
+                if (htmlContent === this.lastHtmlContent && cssContent === this.lastCssContent) {
+                    return;
+                }
+                
+                this.lastHtmlContent = htmlContent;
+                this.lastCssContent = cssContent;
+                
+                // Inject CSS into HTML
+                const fullHtml = this.injectCSS(htmlContent, cssContent);
+                
+                const iframe = document.getElementById('preview-iframe');
+                const blob = new Blob([fullHtml], { type: 'text/html' });
+                iframe.src = URL.createObjectURL(blob);
+            }
+            
+            static injectCSS(html, css) {
+                if (!css) return html;
+                
+                const styleTag = `<style>${css}</style>`;
+                
+                // Try to inject into head, fallback to body
+                if (html.includes('</head>')) {
+                    return html.replace('</head>', `${styleTag}</head>`);
+                } else if (html.includes('<body>')) {
+                    return html.replace('<body>', `<body>${styleTag}`);
+                } else {
+                    return `${styleTag}${html}`;
+                }
+            }
+        }
+        
+        // Code Formatter
+        class CodeFormatter {
+            static format(code, language) {
+                switch (language) {
+                    case 'javascript':
+                        return this.formatJavaScript(code);
+                    case 'html':
+                        return this.formatHTML(code);
+                    case 'css':
+                        return this.formatCSS(code);
+                    case 'json':
+                        return this.formatJSON(code);
+                    default:
+                        return this.formatGeneric(code);
+                }
+            }
+            
+            static formatJavaScript(code) {
+                // Basic JavaScript formatting
+                let formatted = code
+                    .replace(/;/g, ';\n')
+                    .replace(/\{/g, ' {\n')
+                    .replace(/\}/g, '\n}\n')
+                    .replace(/,/g, ',\n');
+                
+                return this.addIndentation(formatted);
+            }
+            
+            static formatHTML(code) {
+                let formatted = code;
+                let indent = 0;
+                const indentStr = '  ';
+                
+                // Add newlines after tags
+                formatted = formatted.replace(/></g, '>\n<');
+                
+                const lines = formatted.split('\n');
+                const result = [];
+                
+                for (let line of lines) {
+                    line = line.trim();
+                    if (!line) continue;
+                    
+                    // Decrease indent for closing tags
+                    if (line.startsWith('</')) {
+                        indent = Math.max(0, indent - 1);
+                    }
+                    
+                    result.push(indentStr.repeat(indent) + line);
+                    
+                    // Increase indent for opening tags (but not self-closing)
+                    if (line.startsWith('<') && !line.startsWith('</') && !line.endsWith('/>')) {
+                        indent++;
+                    }
+                }
+                
+                return result.join('\n');
+            }
+            
+            static formatCSS(code) {
+                let formatted = code
+                    .replace(/\{/g, ' {\n')
+                    .replace(/\}/g, '\n}\n')
+                    .replace(/;/g, ';\n')
+                    .replace(/,/g, ',\n');
+                
+                return this.addIndentation(formatted);
+            }
+            
+            static formatJSON(code) {
+                try {
+                    const parsed = JSON.parse(code);
+                    return JSON.stringify(parsed, null, 2);
+                } catch (error) {
+                    return code; // Return original if invalid JSON
+                }
+            }
+            
+            static formatGeneric(code) {
+                // Basic formatting for other languages
+                return this.addIndentation(code);
+            }
+            
+            static addIndentation(code) {
+                const lines = code.split('\n');
+                let indent = 0;
+                const indentStr = '  ';
+                const result = [];
+                
+                for (let line of lines) {
+                    line = line.trim();
+                    if (!line) {
+                        result.push('');
+                        continue;
+                    }
+                    
+                    // Decrease indent for closing braces
+                    if (line.includes('}') && !line.includes('{')) {
+                        indent = Math.max(0, indent - 1);
+                    }
+                    
+                    result.push(indentStr.repeat(indent) + line);
+                    
+                    // Increase indent for opening braces
+                    if (line.includes('{') && !line.includes('}')) {
+                        indent++;
+                    }
+                }
+                
+                return result.join('\n');
+            }
+        }
+        
+        // Enhanced IDE Module with all features
+        const enhancedIDEFeatures = {
+            init() {
+                this.setupAutoCompletion();
+                this.setupSyntaxHighlighting();
+                this.setupGitIntegration();
+                this.setupLivePreview();
+                this.setupCodeFormatting();
+            },
+            
+            setupAutoCompletion() {
+                const editor = document.getElementById('code-editor');
+                const dropdown = document.getElementById('autocomplete-dropdown');
+                let selectedIndex = -1;
+                
+                editor.addEventListener('input', (e) => {
+                    const cursorPos = editor.selectionStart;
+                    const suggestions = AutoCompleter.getSuggestions(
+                        editor.value, 
+                        IDEModule.currentLanguage, 
+                        cursorPos
+                    );
+                    
+                    if (suggestions.length > 0) {
+                        this.showAutoComplete(suggestions, dropdown);
+                        selectedIndex = -1;
+                    } else {
+                        this.hideAutoComplete(dropdown);
+                    }
+                });
+                
+                editor.addEventListener('keydown', (e) => {
+                    const items = dropdown.querySelectorAll('.autocomplete-item');
+                    
+                    if (dropdown.style.display === 'block' && items.length > 0) {
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
+                            this.updateSelection(items, selectedIndex);
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            selectedIndex = Math.max(selectedIndex - 1, -1);
+                            this.updateSelection(items, selectedIndex);
+                        } else if (e.key === 'Enter' && selectedIndex >= 0) {
+                            e.preventDefault();
+                            items[selectedIndex].click();
+                        } else if (e.key === 'Escape') {
+                            this.hideAutoComplete(dropdown);
+                        }
+                    }
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (!dropdown.contains(e.target) && e.target !== editor) {
+                        this.hideAutoComplete(dropdown);
+                    }
+                });
+            },
+            
+            showAutoComplete(suggestions, dropdown) {
+                dropdown.innerHTML = '';
+                suggestions.forEach((suggestion, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'autocomplete-item';
+                    item.innerHTML = `
+                        <span class="autocomplete-icon">${suggestion.icon}</span>
+                        <span>${suggestion.text}</span>
+                        <small style="margin-left: auto; opacity: 0.6;">${suggestion.type}</small>
+                    `;
+                    
+                    item.addEventListener('click', () => {
+                        const editor = document.getElementById('code-editor');
+                        const cursorPos = editor.selectionStart;
+                        const beforeCursor = editor.value.slice(0, cursorPos);
+                        const words = beforeCursor.split(/\s+/);
+                        const currentWord = words[words.length - 1] || '';
+                        
+                        AutoCompleter.insertSuggestion(editor, suggestion, currentWord);
+                        this.hideAutoComplete(dropdown);
+                        IDEModule.updateLineNumbers();
+                        IDEModule.saveCurrentFileContent();
+                    });
+                    
+                    dropdown.appendChild(item);
+                });
+                dropdown.style.display = 'block';
+            },
+            
+            hideAutoComplete(dropdown) {
+                dropdown.style.display = 'none';
+            },
+            
+            updateSelection(items, selectedIndex) {
+                items.forEach((item, index) => {
+                    item.classList.toggle('selected', index === selectedIndex);
+                });
+            },
+            
+            setupSyntaxHighlighting() {
+                // Note: For performance, we'll use CSS classes and simple regex highlighting
+                // In a real IDE, you'd use a more sophisticated syntax highlighter
+                const editor = document.getElementById('code-editor');
+                
+                editor.addEventListener('input', () => {
+                    // Apply syntax highlighting would go here
+                    // For now, we'll use CSS classes applied to the editor
+                });
+            },
+            
+            setupGitIntegration() {
+                GitManager.loadFromStorage();
+                
+                // Git buttons
+                document.getElementById('git-init').addEventListener('click', () => {
+                    if (GitManager.init()) {
+                        this.updateGitStatus();
+                        IDEModule.addToOutput('✅ Git repository initialized', 'success');
+                    }
+                });
+                
+                document.getElementById('git-add-all').addEventListener('click', () => {
+                    GitManager.addAll();
+                    this.updateGitStatus();
+                    IDEModule.addToOutput('✅ All changes staged', 'success');
+                });
+                
+                document.getElementById('git-commit').addEventListener('click', () => {
+                    const message = document.getElementById('commit-message').value.trim();
+                    if (!message) {
+                        IDEModule.addToOutput('❌ Commit message required', 'error');
+                        return;
+                    }
+                    
+                    if (GitManager.commit(message)) {
+                        document.getElementById('commit-message').value = '';
+                        this.updateGitStatus();
+                        IDEModule.addToOutput(`✅ Committed: ${message}`, 'success');
+                    } else {
+                        IDEModule.addToOutput('❌ No staged changes to commit', 'error');
+                    }
+                });
+                
+                document.getElementById('toggle-git').addEventListener('click', () => {
+                    const panel = document.getElementById('git-panel');
+                    panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+                });
+                
+                // Update git status when files change
+                setInterval(() => {
+                    if (GitManager.repository) {
+                        GitManager.trackFileChanges(IDEModule.files);
+                        this.updateGitStatus();
+                    }
+                }, 2000);
+                
+                this.updateGitStatus();
+            },
+            
+            updateGitStatus() {
+                const status = GitManager.getStatus();
+                
+                // Update repository status
+                const repoStatus = document.getElementById('git-repo-status');
+                if (status.repository) {
+                    repoStatus.textContent = `${status.repository.name} (${status.repository.branch})`;
+                } else {
+                    repoStatus.textContent = 'Not a git repository';
+                }
+                
+                // Update changes
+                const changesEl = document.getElementById('git-changes');
+                changesEl.innerHTML = '';
+                status.changes.forEach(change => {
+                    const item = document.createElement('div');
+                    item.className = 'git-file-item';
+                    item.innerHTML = `
+                        <span class="git-status ${change.status}">${change.status === 'modified' ? 'M' : 'U'}</span>
+                        <span>${change.file}</span>
+                    `;
+                    item.addEventListener('click', () => {
+                        GitManager.addFile(change.file);
+                        this.updateGitStatus();
+                    });
+                    changesEl.appendChild(item);
+                });
+                
+                // Update staged files
+                const stagedEl = document.getElementById('git-staged');
+                stagedEl.innerHTML = '';
+                status.staged.forEach(fileName => {
+                    const item = document.createElement('div');
+                    item.className = 'git-file-item';
+                    item.innerHTML = `
+                        <span class="git-status added">A</span>
+                        <span>${fileName}</span>
+                    `;
+                    stagedEl.appendChild(item);
+                });
+            },
+            
+            setupLivePreview() {
+                document.getElementById('toggle-preview').addEventListener('click', () => {
+                    PreviewManager.toggle();
+                });
+                
+                // Auto-update preview when HTML/CSS files change
+                setInterval(() => {
+                    if (PreviewManager.isVisible) {
+                        PreviewManager.updatePreview();
+                    }
+                }, 1000);
+            },
+            
+            setupCodeFormatting() {
+                document.getElementById('format-code-btn').addEventListener('click', () => {
+                    if (!IDEModule.currentFile) {
+                        IDEModule.addToOutput('❌ No file to format', 'error');
+                        return;
+                    }
+                    
+                    const editor = document.getElementById('code-editor');
+                    const formatted = CodeFormatter.format(editor.value, IDEModule.currentLanguage);
+                    
+                    editor.value = formatted;
+                    IDEModule.updateLineNumbers();
+                    IDEModule.saveCurrentFileContent();
+                    IDEModule.addToOutput(`✅ Formatted ${IDEModule.currentFile.name}`, 'success');
+                });
+            }
+        };
+        
+        // Integrate enhanced features into IDE
+        const originalIDEInit = IDEModule.init;
+        IDEModule.init = function() {
+            originalIDEInit.call(this);
+            enhancedIDEFeatures.init();
+            console.log('✅ Enhanced IDE features initialized');
+        };
+        
+        // Show/hide panels based on file type
+        const originalOpenFile = IDEModule.openFile;
+        IDEModule.openFile = function(file) {
+            originalOpenFile.call(this, file);
+            
+            // Show/hide preview for HTML/CSS files
+            const previewPanel = document.getElementById('preview-panel');
+            if (file.language === 'html' || file.language === 'css') {
+                previewPanel.style.display = 'flex';
+                PreviewManager.isVisible = true;
+                PreviewManager.updatePreview();
+            }
+            
+            // Show git panel if repository exists
+            const gitPanel = document.getElementById('git-panel');
+            if (GitManager.repository) {
+                gitPanel.style.display = 'flex';
+            }
+        };
+
+        // Make IDE module globally accessible
+        window.ide = IDEModule;
+    </script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic YouTube Loop Player</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a2e; /* Deep blue/purple background */
+        }
+        /* Style for the button transition */
+        .loop-button {
+            transition: background-color 0.3s ease, transform 0.1s ease;
+        }
+        .loop-button:active {
+            transform: scale(0.98);
+        }
+        /* Custom styles for the responsive video container */
+        .video-container {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+            height: 0;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 0.75rem; /* rounded-xl equivalent */
+        }
+
+        /* Modal specific styling */
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body class="flex items-start justify-center min-h-screen p-4 sm:p-8">
+
+    <div class="bg-gray-800 p-6 sm:p-8 rounded-xl shadow-2xl w-full max-w-lg border-b-4 border-cyan-500">
+        
+        <div class="flex items-center space-x-3 mb-6 text-cyan-400">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <h1 class="text-2xl font-bold text-white">Dynamic YouTube Looper</h1>
+        </div>
+
+        <!-- YouTube Player Container -->
+        <div class="video-container mb-6 shadow-lg">
+            <!-- This div is where the YouTube player will load -->
+            <div id="player"></div>
+        </div>
+
+        <p id="trackTitle" class="text-center text-lg font-semibold text-white mb-6 h-6">No video loaded. Click 'Add Link' below.</p>
+
+        <!-- Control Buttons -->
+        <div class="flex flex-col space-y-4">
+            
+            <!-- Link Input Button -->
+            <button id="showModalButton" class="w-full py-3 rounded-lg text-lg font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xl">
+                Add New YouTube Link
+            </button>
+
+            <!-- Loop Control Button (Initial state set by JS) -->
+            <button id="loopButton" class="loop-button w-full py-3 rounded-lg text-lg font-bold shadow-xl">
+                Turn Loop ON
+            </button>
+        </div>
+        
+        <p id="statusMessage" class="text-center mt-4 text-gray-400 text-sm h-5">Looping is OFF.</p>
+
+    </div>
+
+    <!-- --- MODAL/POPUP WINDOW --- -->
+    <div id="linkModal" class="modal-overlay fixed inset-0 flex items-center justify-center hidden">
+        <div class="bg-gray-700 p-6 rounded-xl shadow-2xl w-full max-w-sm m-4 transform transition-all border-b-4 border-indigo-500">
+            <h2 class="text-xl font-bold text-white mb-4">Paste YouTube Link</h2>
+            <p class="text-sm text-gray-300 mb-4">Paste the full URL from any YouTube video here. The video will load and start playing.</p>
+
+            <input type="text" id="linkInput" placeholder="e.g., https://youtu.be/dQw4w9WgXcQ"
+                   class="w-full p-3 mb-4 rounded-lg bg-gray-800 text-white border border-gray-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+            
+            <div class="flex justify-end space-x-3">
+                <button id="cancelButton" class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition">
+                    Cancel
+                </button>
+                <button id="submitLinkButton" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
+                    Load Video
+                </button>
+            </div>
+            <p id="modalError" class="text-red-400 text-sm mt-3 h-4"></p>
+        </div>
+    </div>
+
+    <script>
+        // Global variables for the YouTube player and loop state
+        let player;
+        let isLooping = false;
+        let currentVideoId = null;
+        
+        // DOM Elements
+        const loopButton = document.getElementById('loopButton');
+        const statusMessage = document.getElementById('statusMessage');
+        const trackTitle = document.getElementById('trackTitle');
+        const linkModal = document.getElementById('linkModal');
+        const showModalButton = document.getElementById('showModalButton');
+        const submitLinkButton = document.getElementById('submitLinkButton');
+        const cancelButton = document.getElementById('cancelButton');
+        const linkInput = document.getElementById('linkInput');
+        const modalError = document.getElementById('modalError');
+
+        // --- UTILITY FUNCTIONS ---
+
+        /**
+         * Extracts the 11-character YouTube video ID from various URL formats.
+         * @param {string} url - The full YouTube URL.
+         * @returns {string|null} The video ID or null if not found.
+         */
+        function extractVideoId(url) {
+            if (!url) return null;
+            // Pattern for standard watch links, shortened youtu.be links, and embedded links
+            const pattern = /(?:v=|youtu\.be\/|embed\/)([^"&?\/\s]{11})/;
+            const match = url.match(pattern);
+            return match ? match[1] : null;
+        }
+
+        /**
+         * Updates the UI (button text, color, and status message) based on the looping state.
+         */
+        function updateLoopUI() {
+            if (isLooping) {
+                // Set button to GREEN (Loop ON)
+                loopButton.textContent = 'Loop ON (Click to OFF)';
+                loopButton.classList.remove('bg-red-600', 'hover:bg-red-700');
+                loopButton.classList.add('bg-green-600', 'hover:bg-green-700', 'text-white');
+                statusMessage.textContent = 'Looping the current video.';
+                statusMessage.classList.remove('text-gray-400');
+                statusMessage.classList.add('text-green-400', 'font-semibold');
+            } else {
+                // Set button to RED (Loop OFF)
+                loopButton.textContent = 'Turn Loop ON';
+                loopButton.classList.remove('bg-green-600', 'hover:bg-green-700');
+                loopButton.classList.add('bg-red-600', 'hover:bg-red-700', 'text-white');
+                statusMessage.textContent = 'Looping is OFF. Video will stop when finished.';
+                statusMessage.classList.add('text-gray-400');
+                statusMessage.classList.remove('text-green-400', 'font-semibold');
+            }
+        }
+
+        // --- YOUTUBE API SETUP ---
+
+        /**
+         * Loads a new video into the player and starts playback.
+         * @param {string} videoId - The 11-character YouTube video ID.
+         */
+        function loadAndPlayVideo(videoId) {
+            if (player) {
+                currentVideoId = videoId;
+                // Cue the video (load it) and then play it automatically
+                player.cueVideoById({
+                    videoId: videoId,
+                    startSeconds: 0
+                });
+                player.playVideo();
+                trackTitle.textContent = `Video Loaded: ${videoId}`;
+                // Set the loop status based on the button state
+                updateLoopUI();
+            }
+        }
+
+        // 1. This function creates the <iframe> (and YouTube player)
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', {
+                height: '100%',
+                width: '100%',
+                videoId: 'k0pZMB0C2Hk', // Initial placeholder video ID
+                playerVars: {
+                    'controls': 1,
+                    'modestbranding': 1,
+                    'rel': 0,
+                    'autoplay': 0, 
+                    'iv_load_policy': 3,
+                    'enablejsapi': 1,
+                },
+                events: {
+                    'onReady': onPlayerReady,
+                    'onStateChange': onPlayerStateChange
+                }
+            });
+        }
+
+        // 2. The API will call this function when the video player is ready.
+        function onPlayerReady(event) {
+            updateLoopUI();
+            // Start with a placeholder video ID to ensure player initialization
+            currentVideoId = 'k0pZMB0C2Hk';
+            trackTitle.textContent = "Player Ready. Use 'Add Link' to load a video.";
+        }
+
+        // 3. The API calls this function when the player's state changes.
+        function onPlayerStateChange(event) {
+            // State 0 is YT.PlayerState.ENDED
+            if (event.data === YT.PlayerState.ENDED) {
+                if (isLooping) {
+                    // Loop: seek to the start and play again
+                    player.seekTo(0);
+                    player.playVideo();
+                } else {
+                    // Not looping: stop and update status
+                    trackTitle.textContent = "Video Ended. Load a new link or turn loop ON.";
+                }
+            } else if (event.data === YT.PlayerState.PLAYING) {
+                // Video started playing or resumed - attempt to update title
+                // Note: Getting the actual title requires a separate API call, so we display the ID for now.
+                trackTitle.textContent = `Now Playing: ${currentVideoId}`;
+            }
+        }
+
+        // 4. Load the YouTube IFrame Player API asynchronously
+        const tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        const firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+        
+        // --- MODAL & BUTTON HANDLERS ---
+        
+        // Toggle loop state
+        loopButton.addEventListener('click', function() {
+            isLooping = !isLooping; // Toggle the state
+            updateLoopUI();
+        });
+
+        // Show the link input modal
+        showModalButton.addEventListener('click', function() {
+            linkModal.classList.remove('hidden');
+            linkInput.focus();
+        });
+
+        // Hide the modal
+        cancelButton.addEventListener('click', function() {
+            linkModal.classList.add('hidden');
+            modalError.textContent = '';
+        });
+
+        // Handle link submission
+        submitLinkButton.addEventListener('click', function() {
+            const url = linkInput.value.trim();
+            modalError.textContent = '';
+            
+            const videoId = extractVideoId(url);
+
+            if (videoId) {
+                loadAndPlayVideo(videoId);
+                linkModal.classList.add('hidden');
+                linkInput.value = ''; // Clear the input
+            } else {
+                modalError.textContent = 'Invalid YouTube URL. Please check the link.';
+            }
+        });
+
+        // Optional: Allow submitting by pressing Enter in the input field
+        linkInput.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                submitLinkButton.click();
+            }
+        });
+
+        // Initialize UI on load
+        updateLoopUI();
+
+    </script>
+</body>
+</html>
+

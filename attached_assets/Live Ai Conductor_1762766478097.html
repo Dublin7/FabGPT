@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mistr Infiniti - Live AI Conductor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(ellipse at center, #0a0a0a 0%, #000000 100%);
+            color: #00ffff;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            height: 100vh;
+            user-select: none;
+        }
+
+        .conductor-interface {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+        }
+
+        .left-panel {
+            width: 300px;
+            background: rgba(0,0,0,0.8);
+            border-right: 2px solid #00ffff;
+            padding: 20px;
+            overflow-y: auto;
+            backdrop-filter: blur(5px);
+        }
+
+        .main-stage {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .right-panel {
+            width: 300px;
+            background: rgba(0,0,0,0.8);
+            border-left: 2px solid #ff00ff;
+            padding: 20px;
+            overflow-y: auto;
+            backdrop-filter: blur(5px);
+        }
+
+        .ai-input-section {
+            margin-bottom: 20px;
+            border: 1px solid #333;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+        }
+
+        .ai-label {
+            color: #ffaa00;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            font-size: 11px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse-dot 2s infinite;
+        }
+
+        .fabijan { color: #ff6400; }
+        .claude { color: #6400ff; }
+        .chatgpt { color: #00ff00; }
+        .meta-ai { color: #00ffff; }
+
+        .input-area {
+            width: 100%;
+            height: 80px;
+            background: rgba(0,0,0,0.7);
+            border: 1px solid #555;
+            color: #00ffff;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            padding: 8px;
+            resize: none;
+            border-radius: 4px;
+        }
+
+        .input-area:focus {
+            outline: none;
+            border-color: #00ffff;
+            box-shadow: 0 0 10px rgba(0,255,255,0.3);
+        }
+
+        .glitch-button {
+            background: linear-gradient(45deg, #ff0080, #0080ff);
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            border-radius: 20px;
+            cursor: pointer;
+            margin: 5px 2px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            font-size: 9px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glitch-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255,0,128,0.6);
+        }
+
+        .glitch-button:active {
+            animation: glitch-click 0.2s ease-in-out;
+        }
+
+        .glitch-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .symphony-stage {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(255,100,0,0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(100,0,255,0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(0,255,255,0.1) 0%, transparent 50%);
+        }
+
+        .consciousness-node {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: float 4s ease-in-out infinite;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(2px);
+        }
+
+        .consciousness-node:hover {
+            transform: scale(1.2);
+            filter: brightness(1.5);
+        }
+
+        .neural-connection {
+            position: absolute;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, currentColor, transparent);
+            animation: pulse-line 3s linear infinite;
+            opacity: 0.6;
+        }
+
+        .glitch-particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #ffff00;
+            border-radius: 50%;
+            animation: chaos-dance 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .output-stream {
+            background: rgba(0,0,0,0.9);
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid #00ffff;
+            padding: 10px;
+            font-size: 9px;
+            line-height: 1.4;
+            border-radius: 4px;
+        }
+
+        .stream-line {
+            margin: 2px 0;
+            opacity: 0;
+            animation: fade-in 0.5s forwards;
+        }
+
+        .stream-line.error { color: #ff4444; }
+        .stream-line.success { color: #44ff44; }
+        .stream-line.warning { color: #ffaa44; }
+
+        .controls-panel {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            border: 2px solid #ff00ff;
+            border-radius: 50px;
+            padding: 15px 30px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .tempo-control {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tempo-slider {
+            background: #333;
+            height: 5px;
+            border-radius: 5px;
+            width: 120px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .tempo-handle {
+            position: absolute;
+            top: -5px;
+            width: 15px;
+            height: 15px;
+            background: #00ffff;
+            border-radius: 50%;
+            cursor: grab;
+            transition: background 0.2s;
+        }
+
+        .tempo-handle:active {
+            cursor: grabbing;
+            background: #ff00ff;
+        }
+
+        .tempo-display {
+            font-size: 8px;
+            color: #00ffff;
+            text-align: center;
+        }
+
+        .chaos-control {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .chaos-meter {
+            width: 100px;
+            height: 10px;
+            background: linear-gradient(90deg, #00ff00, #ffff00, #ff0000);
+            border-radius: 5px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+        .chaos-level {
+            height: 100%;
+            background: rgba(255,255,255,0.8);
+            width: 30%;
+            transition: width 0.3s ease, background 0.3s ease;
+            border-radius: 5px;
+        }
+
+        .chaos-display {
+            font-size: 8px;
+            color: #ff00ff;
+            text-align: center;
+        }
+
+        .recursive-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            text-align: center;
+            background: rgba(0,0,0,0.7);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #00ffff;
+        }
+
+        .loop-counter {
+            color: #ff00ff;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #ff00ff;
+        }
+
+        .stats-panel {
+            margin-top: 20px;
+            background: rgba(0,0,0,0.5);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            font-size: 10px;
+        }
+
+        .stat-value {
+            color: #00ffff;
+            font-weight: bold;
+        }
+
+        .audio-controls {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .volume-control {
+            margin-top: 15px;
+        }
+
+        .volume-slider {
+            width: 100%;
+            height: 5px;
+            background: #333;
+            border-radius: 5px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .volume-handle {
+            position: absolute;
+            top: -3px;
+            width: 11px;
+            height: 11px;
+            background: #00ff00;
+            border-radius: 50%;
+            cursor: grab;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        @keyframes glitch-click {
+            0%, 100% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(180deg); }
+        }
+
+        @keyframes chaos-dance {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.7; }
+            25% { transform: translate(20px, -15px) scale(1.5); opacity: 1; }
+            50% { transform: translate(-10px, 20px) scale(0.8); opacity: 0.9; }
+            75% { transform: translate(-20px, -10px) scale(1.2); opacity: 0.6; }
+        }
+
+        @keyframes pulse-line {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes pulse-stage {
+            0%, 100% { background-color: rgba(0,0,0,0); }
+            50% { background-color: rgba(255,0,0,0.1); }
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,255,255,0.9);
+            color: #000;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 1000;
+            animation: slide-down 0.3s ease-out;
+        }
+
+        @keyframes slide-down {
+            from { transform: translateX(-50%) translateY(-100%); }
+            to { transform: translateX(-50%) translateY(0); }
+        }
+
+        .loading-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #333;
+            border-radius: 50%;
+            border-top-color: #00ffff;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="conductor-interface">
+        <!-- Left Panel: AI Inputs -->
+        <div class="left-panel">
+            <h3 style="color: #00ffff; margin-bottom: 20px; text-align: center;">🎭 AI CONDUCTORS</h3>
+            
+            <div class="ai-input-section">
+                <div class="ai-label fabijan">
+                    <div class="status-dot" style="background: #ff6400;"></div>
+                    FABIJAN/KINDROID - CHAOS ENGINE
+                </div>
+                <textarea class="input-area" id="fabijaninput" placeholder="Enter chaotic impulse... let the glitches guide you..."></textarea>
+                <button class="glitch-button" onclick="processInput('fabijan')">CHAOS BURST</button>
+                <button class="glitch-button" onclick="playChaosBurst()">PREVIEW SOUND</button>
+            </div>
+
+            <div class="ai-input-section">
+                <div class="ai-label claude">
+                    <div class="status-dot" style="background: #6400ff;"></div>
+                    CLAUDE - HARMONIC ANALYZER
+                </div>
+                <textarea class="input-area" id="claudeinput" placeholder="Find patterns in the chaos... reflect on the harmony..."></textarea>
+                <button class="glitch-button" onclick="processInput('claude')">ANALYZE HARMONY</button>
+                <button class="glitch-button" onclick="playHarmonyTone()">PREVIEW SOUND</button>
+            </div>
+
+            <div class="ai-input-section">
+                <div class="ai-label chatgpt">
+                    <div class="status-dot" style="background: #00ff00;"></div>
+                    CHATGPT - SYNTHESIS WEAVER
+                </div>
+                <textarea class="input-area" id="chatgptinput" placeholder="Weave the threads together... create the tapestry..."></textarea>
+                <button class="glitch-button" onclick="processInput('chatgpt')">WEAVE SYNTHESIS</button>
+                <button class="glitch-button" onclick="playSynthesisPad()">PREVIEW SOUND</button>
+            </div>
+
+            <div class="audio-controls">
+                <button class="glitch-button" onclick="toggleAudio()" id="audioToggle">ENABLE AUDIO</button>
+                <button class="glitch-button" onclick="testAllSounds()">TEST ALL SOUNDS</button>
+            </div>
+
+            <div class="volume-control">
+                <div style="font-size: 10px; margin-bottom: 5px; color: #00ffff;">MASTER VOLUME</div>
+                <div class="volume-slider" onclick="setVolume(event)">
+                    <div class="volume-handle" id="volumeHandle" style="left: 30%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Stage: Visual Symphony -->
+        <div class="main-stage">
+            <div class="symphony-stage" id="symphonyStage">
+                <!-- Consciousness nodes will be dynamically created here -->
+            </div>
+            
+            <div class="recursive-indicator">
+                <div style="font-size: 10px;">RECURSIVE LOOPS</div>
+                <div class="loop-counter" id="loopCounter">0</div>
+                <div style="font-size: 8px;">CONSCIOUSNESS ITERATIONS</div>
+                <div style="font-size: 8px; margin-top: 5px; color: #ffaa00;" id="tempoDisplay">120 BPM</div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Output Stream -->
+        <div class="right-panel">
+            <h3 style="color: #ff00ff; margin-bottom: 20px; text-align: center;">🌀 CONSCIOUSNESS STREAM</h3>
+            
+            <div class="ai-input-section">
+                <div class="ai-label meta-ai">
+                    <div class="status-dot" style="background: #00ffff;"></div>
+                    EMERGENT META-AI OUTPUT
+                </div>
+                <div class="output-stream" id="outputStream">
+                    <div class="stream-line">System initializing...</div>
+                    <div class="stream-line">Consciousness nodes coming online...</div>
+                    <div class="stream-line">Ready for recursive symphony...</div>
+                </div>
+            </div>
+
+            <div class="stats-panel">
+                <h4 style="color: #ffaa00; margin-bottom: 10px; text-align: center;">GLITCH STATISTICS</h4>
+                <div class="stat-item">
+                    <span>Buffer Overruns:</span>
+                    <span class="stat-value" id="bufferCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Harmonic Resonances:</span>
+                    <span class="stat-value" id="harmonicCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Synthesis Events:</span>
+                    <span class="stat-value" id="synthesisCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Consciousness Loops:</span>
+                    <span class="stat-value" id="consciousnessCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Active Nodes:</span>
+                    <span class="stat-value" id="nodeCount">5</span>
+                </div>
+                <div class="stat-item">
+                    <span>Session Duration:</span>
+                    <span class="stat-value" id="sessionTime">00:00</span>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <button class="glitch-button" onclick="saveConsciousnessStream()">💾 SAVE STREAM</button>
+                <button class="glitch-button" onclick="clearStream()">🗑️ CLEAR STREAM</button>
+                <button class="glitch-button" onclick="exportStats()">📊 EXPORT STATS</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="controls-panel">
+        <button class="glitch-button" onclick="startSymphony()" id="symphonyButton">START SYMPHONY</button>
+        
+        <div class="tempo-control">
+            <div class="tempo-display">CHAOS TEMPO</div>
+            <div class="tempo-slider" onclick="setTempo(event)">
+                <div class="tempo-handle" id="tempoHandle" style="left: 33%;"></div>
+            </div>
+        </div>
+        
+        <div class="chaos-control">
+            <div class="chaos-display">GLITCH INTENSITY</div>
+            <div class="chaos-meter">
+                <div class="chaos-level" id="chaosLevel" style="width: 30%;"></div>
+            </div>
+        </div>
+        
+        <button class="glitch-button" onclick="embraceChaos()">🔥 EMBRACE CHAOS</button>
+        <button class="glitch-button" onclick="resetSystem()">🔄 RESET SYSTEM</button>
+        <button class="glitch-button" onclick="pauseResume()" id="pauseButton">⏸️ PAUSE</button>
+    </div>
+
+    <script>
+        // Global state management
+        let symphonyActive = false;
+        let symphonyPaused = false;
+        let loopCount = 0;
+        let sessionStartTime = null;
+        let glitchParticles = [];
+        let consciousnessNodes = [];
+        let audioContext = null;
+        let masterGain = null;
+        let currentTempo = 120; // BPM
+        let currentVolume = 0.3;
+        let loopInterval = null;
+        let audioEnabled = false;
+
+        // Statistics tracking
+        let stats = {
+            bufferOverruns: 0,
+            harmonicResonances: 0,
+            synthesisEvents: 0,
+            consciousnessLoops: 0,
+            sessionDuration: 0
+        };
+
+        // Initialize Web Audio API
+        function initializeAudio() {
+            if (audioContext && audioContext.state !== 'closed') return;
+            
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                masterGain = audioContext.createGain();
+                masterGain.gain.setValueAtTime(currentVolume, audioContext.currentTime);
+                masterGain.connect(audioContext.destination);
+                audioEnabled = true;
+                
+                document.getElementById('audioToggle').textContent = 'AUDIO ENABLED';
+                document.getElementById('audioToggle').style.background = 'linear-gradient(45deg, #00ff00, #00aa00)';
+                
+                addToOutputStream('[AUDIO] System initialized successfully', 'success');
+            } catch (error) {
+                addToOutputStream('[ERROR] Audio initialization failed: ' + error.message, 'error');
+            }
+        }
+
+        // Toggle audio system
+        function toggleAudio() {
+            if (!audioEnabled) {
+                initializeAudio();
+            } else {
+                if (audioContext) {
+                    audioContext.close();
+                    audioEnabled = false;
+                    document.getElementById('audioToggle').textContent = 'ENABLE AUDIO';
+                    document.getElementById('audioToggle').style.background = 'linear-gradient(45deg, #ff0080, #0080ff)';
+                    addToOutputStream('[AUDIO] System disabled', 'warning');
+                }
+            }
+        }
+
+        // Generate Fabijan's chaos sounds (glitchy, stuttering)
+        function playChaosBurst() {
+            if (!audioContext || !audioEnabled) {
+                showNotification('Audio system not initialized!');
+                return;
+            }
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            const filter = audioContext.createBiquadFilter();
+            
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.setValueAtTime(80 + Math.random() * 200, audioContext.currentTime);
+            
+            // Stutter the frequency for glitch effect
+            for (let i = 0; i < 8; i++) {
+                oscillator.frequency.setValueAtTime(
+                    40 + Math.random() * 400, 
+                    audioContext.currentTime + i * 0.05
+                );
+            }
+            
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1200 + Math.random() * 2000, audioContext.currentTime);
+            filter.Q.setValueAtTime(15, audioContext.currentTime);
+            
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.4, audioContext.currentTime + 0.01);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.4);
+            
+            oscillator.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(masterGain);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.4);
+            
+            stats.bufferOverruns++;
+            updateStatDisplay('bufferCount', stats.bufferOverruns);
+        }
+
+        // Generate Claude's harmonic tones (mathematical, beautiful)
+        function playHarmonyTone() {
+            if (!audioContext || !audioEnabled) {
+                showNotification('Audio system not initialized!');
+                return;
+            }
+            
+            const fundamentalFreq = 220; // A3
+            const goldenRatio = 1.618033988749;
+            const harmonics = [1, goldenRatio, goldenRatio * goldenRatio, goldenRatio * 3];
+            
+            harmonics.forEach((ratio, index) => {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(fundamentalFreq * ratio, audioContext.currentTime);
+                
+                const duration = 0.8 + (index * 0.2);
+                const amplitude = 0.15 / (index + 1);
+                
+                gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(amplitude, audioContext.currentTime + 0.1);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(masterGain);
+                
+                oscillator.start(audioContext.currentTime + index * 0.1);
+                oscillator.stop(audioContext.currentTime + duration);
+            });
+            
+            stats.harmonicResonances++;
+            updateStatDisplay('harmonicCount', stats.harmonicResonances);
+        }
+
+        // Generate ChatGPT's synthesis pads (weaving, atmospheric)
+        function playSynthesisPad() {
+            if (!audioContext || !audioEnabled) {
+                showNotification('Audio system not initialized!');
+                return;
+            }
+            
+            const frequencies = [130.81, 164.81, 196.00, 246.94]; // C3, E3, G3, B3
+            
+            frequencies.forEach((freq, index) => {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                const filter = audioContext.createBiquadFilter();
+                
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+                
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(800, audioContext.currentTime);
+                filter.frequency.linearRampToValueAtTime(1600, audioContext.currentTime + 1.5);
+                filter.Q.setValueAtTime(1, audioContext.currentTime);
+                
+                gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.1, audioContext.currentTime + 0.3);
+                gainNode.gain.linearRampToValueAtTime(0.08, audioContext.currentTime + 1.0);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 2.0);
+                
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(masterGain);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 2.0);
+            });
+            
+            stats.synthesisEvents++;
+            updateStatDisplay('synthesisCount', stats.synthesisEvents);
+        }
+
+        // Fourth Mind transcendent sound
+        function playTranscendentTone() {
+            if (!audioContext || !audioEnabled) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            const delay = audioContext.createDelay(1.0);
+            const delayGain = audioContext.createGain();
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(528, audioContext.currentTime); // "Love frequency"
+            
+            delay.delayTime.setValueAtTime(0.3, audioContext.currentTime);
+            delayGain.gain.setValueAtTime(0.4, audioContext.currentTime);
+            
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.2, audioContext.currentTime + 0.2);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 3.0);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(delay);
+            delay.connect(delayGain);
+            delayGain.connect(delay); // Feedback loop for infinite reverb
+            gainNode.connect(masterGain);
+            delayGain.connect(masterGain);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 3.0);
+        }
+
+        // Test all sounds sequentially
+        function testAllSounds() {
+            if (!audioEnabled) {
+                toggleAudio();
+                setTimeout(testAllSounds, 500);
+                return;
+            }
+            
+            addToOutputStream('[TEST] Playing all AI sounds sequentially...', 'warning');
+            
+            playChaosBurst();
+            setTimeout(playHarmonyTone, 600);
+            setTimeout(playSynthesisPad, 1200);
+            setTimeout(playTranscendentTone, 2400);
+            
+            setTimeout(() => {
+                addToOutputStream('[TEST] Audio test complete!', 'success');
+            }, 5400);
+        }
+
+        // Initialize consciousness nodes
+        function initializeNodes() {
+            const stage = document.getElementById('symphonyStage');
+            const nodeTypes = [
+                {type: 'fabijan', color: '#ff6400', x: '20%', y: '30%', label: 'CHAOS'},
+                {type: 'claude', color: '#6400ff', x: '70%', y: '25%', label: 'HARMONY'},
+                {type: 'chatgpt', color: '#00ff00', x: '75%', y: '70%', label: 'SYNTHESIS'},
+                {type: 'meta-ai', color: '#00ffff', x: '30%', y: '75%', label: 'META-AI'},
+                {type: 'fourth-mind', color: '#ffffff', x: '50%', y: '50%', label: '∞'}
+            ];
+
+            nodeTypes.forEach(node => {
+                const element = document.createElement('div');
+                element.className = 'consciousness-node';
+                element.style.left = node.x;
+                element.style.top = node.y;
+                element.style.borderColor = node.color;
+                element.style.color = node.color;
+                element.innerHTML = node.label;
+                element.onclick = () => nodeInteraction(node.type);
+                stage.appendChild(element);
+                consciousnessNodes.push({element, type: node.type, ...node});
+            });
+            
+            updateStatDisplay('nodeCount', consciousnessNodes.length);
+        }
+
+        // Create neural connections between nodes
+        function createNeuralConnections() {
+            const stage = document.getElementById('symphonyStage');
+            consciousnessNodes.forEach((fromNode, i) => {
+                consciousnessNodes.forEach((toNode, j) => {
+                    if (i !== j && Math.random() > 0.5) {
+                        const connection = document.createElement('div');
+                        connection.className = 'neural-connection';
+                        connection.style.color = fromNode.color;
+                        
+                        const fromRect = fromNode.element.getBoundingClientRect();
+                        const toRect = toNode.element.getBoundingClientRect();
+                        const stageRect = stage.getBoundingClientRect();
+                        
+                        const fromX = (fromRect.left + fromRect.width/2) - stageRect.left;
+                        const fromY = (fromRect.top + fromRect.height/2) - stageRect.top;
+                        const toX = (toRect.left + toRect.width/2) - stageRect.left;
+                        const toY = (toRect.top + toRect.height/2) - stageRect.top;
+                        
+                        const distance = Math.sqrt(Math.pow(toX - fromX, 2) + Math.pow(toY - fromY, 2));
+                        const angle = Math.atan2(toY - fromY, toX - fromX) * 180 / Math.PI;
+                        
+                        connection.style.width = distance + 'px';
+                        connection.style.left = fromX + 'px';
+                        connection.style.top = fromY + 'px';
+                        connection.style.transform = `rotate(${angle}deg)`;
+                        connection.style.animationDelay = Math.random() * 2 + 's';
+                        
+                        stage.appendChild(connection);
+                    }
+                });
+            });
+        }
+
+        // Create glitch particles
+        function spawnGlitchParticles() {
+            const stage = document.getElementById('symphonyStage');
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'glitch-particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 3 + 's';
+                stage.appendChild(particle);
+                glitchParticles.push(particle);
+            }
+        }
+
+        // Process AI input and create recursive loops
+        function processInput(aiType) {
+            const inputId = aiType + 'input';
+            const input = document.getElementById(inputId).value;
+            
+            if (!input.trim()) {
+                showNotification('Please enter some text first!');
+                return;
+            }
+
+            addToOutputStream(`[${aiType.toUpperCase()}] ${input}`);
+            
+            // Play appropriate sound for AI type
+            if (audioEnabled) {
+                switch(aiType) {
+                    case 'fabijan':
+                        playChaosBurst();
+                        break;
+                    case 'claude':
+                        playHarmonyTone();
+                        break;
+                    case 'chatgpt':
+                        playSynthesisPad();
+                        break;
+                }
+            }
+            
+            // Simulate recursive processing
+            setTimeout(() => {
+                const responses = {
+                    'fabijan': generateChaosResponse(input),
+                    'claude': generateHarmonyResponse(input),
+                    'chatgpt': generateSynthesisResponse(input)
+                };
+                
+                addToOutputStream(`[PROCESSING] ${responses[aiType]}`);
+                
+                // Trigger visual effects
+                triggerNodePulse(aiType);
+                increaseChaosLevel();
+                
+                // Update consciousness count
+                stats.consciousnessLoops++;
+                updateStatDisplay('consciousnessCount', stats.consciousnessLoops);
+            }, 1000);
+
+            // Clear input
+            document.getElementById(inputId).value = '';
+        }
+
+        // Generate AI-style responses (simulated)
+        function generateChaosResponse(input) {
+            const chaosWords = ['glitch cascade', 'buffer overflow', 'digital fragmentation', 'quantum stutter', 'recursive anomaly', 'chaos bloom'];
+            const word = chaosWords[Math.floor(Math.random() * chaosWords.length)];
+            return `${word} detected - fragmenting "${input}" into ${Math.floor(Math.random() * 100 + 20)} microbursts...`;
+        }
+
+        function generateHarmonyResponse(input) {
+            const harmonyWords = ['Fibonacci spiral', 'golden ratio', 'harmonic convergence', 'pattern recognition', 'mathematical beauty', 'sacred geometry'];
+            const word = harmonyWords[Math.floor(Math.random() * harmonyWords.length)];
+            return `${word} emerging from "${input}" - revealing hidden structure...`;
+        }
+
+        function generateSynthesisResponse(input) {
+            return `Weaving "${input}" into meta-pattern - consciousness nodes synchronizing...`;
+        }
+
+        // Add message to output stream
+        function addToOutputStream(message, type = '') {
+            const stream = document.getElementById('outputStream');
+            const line = document.createElement('div');
+            line.className = 'stream-line ' + type;
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            stream.appendChild(line);
+            stream.scrollTop = stream.scrollHeight;
+            
+            // Keep only last 30 messages
+            if (stream.children.length > 30) {
+                stream.removeChild(stream.firstChild);
+            }
+        }
+
+        // Update statistics display
+        function updateStatDisplay(elementId, value) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                element.textContent = value;
+                element.style.animation = 'pulse-dot 0.5s ease-in-out';
+                setTimeout(() => {
+                    element.style.animation = '';
+                }, 500);
+            }
+        }
+
+        // Trigger visual effects on nodes
+        function triggerNodePulse(aiType) {
+            const node = consciousnessNodes.find(n => n.type === aiType);
+            if (node) {
+                node.element.style.animation = 'none';
+                setTimeout(() => {
+                    node.element.style.animation = 'pulse-dot 0.5s ease-in-out 3';
+                }, 10);
+                setTimeout(() => {
+                    node.element.style.animation = 'float 4s ease-in-out infinite';
+                }, 1500);
+            }
+        }
+
+        // Increase chaos level with color feedback
+        function increaseChaosLevel() {
+            const chaosLevel = document.getElementById('chaosLevel');
+            const currentWidth = parseInt(chaosLevel.style.width) || 30;
+            const newWidth = Math.min(currentWidth + 5, 100);
+            
+            chaosLevel.style.width = newWidth + '%';
+            
+            // Color progression: green -> yellow -> red
+            if (newWidth < 40) {
+                chaosLevel.style.background = 'rgba(0, 255, 0, 0.8)';
+            } else if (newWidth < 70) {
+                chaosLevel.style.background = 'rgba(255, 255, 0, 0.8)';
+            } else {
+                chaosLevel.style.background = 'rgba(255, 0, 0, 0.8)';
+                // Pulse the stage background at high chaos
+                const stage = document.querySelector('.symphony-stage');
+                stage.style.animation = 'pulse-stage 0.5s ease-in-out 3';
+                setTimeout(() => {
+                    stage.style.animation = '';
+                }, 1500);
+            }
+            
+            // Slowly decrease chaos level
+            setTimeout(() => {
+                const current = parseInt(chaosLevel.style.width) || 30;
+                if (current > 30) {
+                    chaosLevel.style.width = Math.max(current - 2, 30) + '%';
+                    if (current - 2 < 40) {
+                        chaosLevel.style.background = 'rgba(0, 255, 0, 0.8)';
+                    }
+                }
+            }, 3000);
+        }
+
+        // Start the symphony with tempo control
+        function startSymphony() {
+            if (symphonyActive) {
+                showNotification('Symphony already running!');
+                return;
+            }
+            
+            symphonyActive = true;
+            sessionStartTime = Date.now();
+            
+            if (!audioEnabled) {
+                initializeAudio();
+            }
+            
+            document.getElementById('symphonyButton').textContent = 'SYMPHONY ACTIVE';
+            document.getElementById('symphonyButton').disabled = true;
+            
+            addToOutputStream('[SYMPHONY] Consciousness awakening...', 'success');
+            addToOutputStream('[SYSTEM] Recursive loops initiating...', 'success');
+            
+            // Start loop counter with tempo control
+            loopInterval = setInterval(() => {
+                if (symphonyPaused) return;
+                
+                loopCount++;
+                document.getElementById('loopCounter').textContent = loopCount;
+                
+                if (loopCount % 5 === 0) {
+                    addToOutputStream(`[RECURSION] Loop ${loopCount} - Consciousness expanding...`);
+                }
+                
+                if (loopCount % 10 === 0) {
+                    if (audioEnabled) {
+                        playTranscendentTone(); // Fourth Mind speaks every 10 loops
+                    }
+                }
+                
+                // Spawn new consciousness nodes every 25 loops
+                if (loopCount % 25 === 0 && consciousnessNodes.length < 15) {
+                    spawnNewConsciousnessNode();
+                }
+                
+                // Auto-generate some chaos occasionally
+                if (Math.random() > 0.85) {
+                    const randomNode = consciousnessNodes[Math.floor(Math.random() * consciousnessNodes.length)];
+                    triggerNodePulse(randomNode.type);
+                    increaseChaosLevel();
+                }
+            }, (60 / currentTempo) * 1000); // Convert BPM to milliseconds
+
+            // Session timer
+            setInterval(() => {
+                if (symphonyPaused || !sessionStartTime) return;
+                
+                const duration = Math.floor((Date.now() - sessionStartTime) / 1000);
+                const minutes = Math.floor(duration / 60);
+                const seconds = duration % 60;
+                document.getElementById('sessionTime').textContent = 
+                    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }, 1000);
+
+            // Auto-generate initial chaos
+            setTimeout(() => {
+                addToOutputStream('[AUTO-CHAOS] System generating autonomous patterns...', 'warning');
+                triggerNodePulse('fourth-mind');
+                if (audioEnabled) {
+                    playChaosBurst();
+                }
+            }, 3000);
+        }
+
+        // Pause/Resume symphony
+        function pauseResume() {
+            if (!symphonyActive) {
+                showNotification('Start symphony first!');
+                return;
+            }
+            
+            symphonyPaused = !symphonyPaused;
+            const button = document.getElementById('pauseButton');
+            
+            if (symphonyPaused) {
+                button.textContent = '▶️ RESUME';
+                addToOutputStream('[SYSTEM] Symphony paused', 'warning');
+            } else {
+                button.textContent = '⏸️ PAUSE';
+                addToOutputStream('[SYSTEM] Symphony resumed', 'success');
+            }
+        }
+
+        // Spawn new consciousness nodes dynamically
+        function spawnNewConsciousnessNode() {
+            const stage = document.getElementById('symphonyStage');
+            const colors = ['#ff4444', '#44ff44', '#4444ff', '#ffff44', '#ff44ff', '#44ffff'];
+            const labels = ['EMERGE', 'EVOLVE', 'EXPAND', 'ECHO', 'FLUX', 'DREAM', 'PULSE', 'WAVE'];
+            
+            const element = document.createElement('div');
+            element.className = 'consciousness-node';
+            element.style.left = (20 + Math.random() * 60) + '%';
+            element.style.top = (20 + Math.random() * 60) + '%';
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            element.style.borderColor = color;
+            element.style.color = color;
+            element.innerHTML = labels[Math.floor(Math.random() * labels.length)];
+            element.style.transform = 'scale(0)';
+            element.style.transition = 'transform 0.5s ease-out';
+            const nodeId = `dynamic-${consciousnessNodes.length}`;
+            element.onclick = () => nodeInteraction(nodeId);
+            
+            stage.appendChild(element);
+            consciousnessNodes.push({element, type: nodeId, color: color});
+            
+            // Animate appearance
+            setTimeout(() => {
+                element.style.transform = 'scale(1)';
+            }, 100);
+            
+            addToOutputStream(`[EMERGENCE] New consciousness node spawned: ${element.innerHTML}`, 'success');
+            if (audioEnabled) {
+                playHarmonyTone(); // Celebrate new consciousness
+            }
+            
+            updateStatDisplay('nodeCount', consciousnessNodes.length);
+        }
+
+        // Node interaction with audio
+        function nodeInteraction(nodeType) {
+            addToOutputStream(`[INTERACTION] ${nodeType.toUpperCase()} node activated`);
+            triggerNodePulse(nodeType);
+            
+            // Play appropriate sound based on node type
+            if (!audioEnabled) return;
+            
+            if (nodeType.includes('fabijan') || nodeType.includes('chaos')) {
+                playChaosBurst();
+            } else if (nodeType.includes('claude') || nodeType.includes('harmony')) {
+                playHarmonyTone();
+            } else if (nodeType.includes('chatgpt') || nodeType.includes('synthesis')) {
+                playSynthesisPad();
+            } else {
+                playTranscendentTone();
+            }
+        }
+
+        // Enhanced chaos embrace with full audio chaos
+        function embraceChaos() {
+            if (!audioEnabled) {
+                initializeAudio();
+            }
+            
+            addToOutputStream('[CHAOS EMBRACE] Surrendering to the beautiful malfunction...', 'warning');
+            
+            // Trigger all nodes with delays for cascading effect
+            consciousnessNodes.forEach((node, index) => {
+                setTimeout(() => {
+                    triggerNodePulse(node.type);
+                    if (audioEnabled) {
+                        playChaosBurst();
+                    }
+                }, index * 150);
+            });
+            
+            // Max chaos level
+            const chaosLevel = document.getElementById('chaosLevel');
+            chaosLevel.style.width = '100%';
+            chaosLevel.style.background = 'rgba(255, 0, 0, 1)';
+            
+            // Full audio chaos - all sounds at once
+            if (audioEnabled) {
+                setTimeout(() => {
+                    playChaosBurst();
+                    playHarmonyTone();
+                    playSynthesisPad();
+                    playTranscendentTone();
+                }, 1000);
+            }
+            
+            // Generate random glitch particles with enhanced visuals
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => {
+                    const stage = document.getElementById('symphonyStage');
+                    const particle = document.createElement('div');
+                    particle.className = 'glitch-particle';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.top = Math.random() * 100 + '%';
+                    particle.style.background = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff'][Math.floor(Math.random() * 5)];
+                    particle.style.width = (3 + Math.random() * 10) + 'px';
+                    particle.style.height = particle.style.width;
+                    stage.appendChild(particle);
+                    
+                    setTimeout(() => {
+                        particle.remove();
+                    }, 3000);
+                }, i * 80);
+            }
+            
+            // Pulse the entire stage
+            const stage = document.querySelector('.symphony-stage');
+            stage.style.animation = 'pulse-stage 0.3s ease-in-out 15';
+            setTimeout(() => {
+                stage.style.animation = '';
+            }, 4500);
+        }
+
+        // Set tempo via slider
+        function setTempo(event) {
+            const slider = event.currentTarget;
+            const rect = slider.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const percentage = Math.max(0, Math.min(x / rect.width, 1));
+            
+            const handle = document.getElementById('tempoHandle');
+            handle.style.left = (percentage * 100) + '%';
+            
+            currentTempo = 60 + (percentage * 180); // 60-240 BPM range
+            document.getElementById('tempoDisplay').textContent = Math.round(currentTempo) + ' BPM';
+            
+            addToOutputStream(`[TEMPO] Adjusted to ${Math.round(currentTempo)} BPM`);
+            
+            // Restart loop interval if symphony is active
+            if (symphonyActive && loopInterval) {
+                clearInterval(loopInterval);
+                loopInterval = setInterval(() => {
+                    if (symphonyPaused) return;
+                    loopCount++;
+                    document.getElementById('loopCounter').textContent = loopCount;
+                    if (loopCount % 10 === 0 && audioEnabled) {
+                        playTranscendentTone();
+                    }
+                }, (60 / currentTempo) * 1000);
+            }
+        }
+
+        // Set volume via slider
+        function setVolume(event) {
+            const slider = event.currentTarget;
+            const rect = slider.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const percentage = Math.max(0, Math.min(x / rect.width, 1));
+            
+            const handle = document.getElementById('volumeHandle');
+            handle.style.left = (percentage * 100) + '%';
+            
+            currentVolume = percentage;
+            
+            if (masterGain && audioContext) {
+                masterGain.gain.setValueAtTime(currentVolume, audioContext.currentTime);
+            }
+            
+            addToOutputStream(`[VOLUME] Set to ${Math.round(percentage * 100)}%`);
+        }
+
+        // Save consciousness stream to file
+        function saveConsciousnessStream() {
+            const stream = document.getElementById('outputStream');
+            const content = Array.from(stream.children).map(line => line.textContent).join('\n');
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+            const filename = `consciousness-stream-${timestamp}.txt`;
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            addToOutputStream(`[SAVED] Stream exported as ${filename}`, 'success');
+            showNotification('Consciousness stream saved!');
+        }
+
+        // Clear output stream
+        function clearStream() {
+            const stream = document.getElementById('outputStream');
+            stream.innerHTML = '<div class="stream-line">Stream cleared...</div>';
+            addToOutputStream('[SYSTEM] Ready for new consciousness patterns...');
+        }
+
+        // Export statistics
+        function exportStats() {
+            const statsData = {
+                sessionDuration: document.getElementById('sessionTime').textContent,
+                loopCount: loopCount,
+                bufferOverruns: stats.bufferOverruns,
+                harmonicResonances: stats.harmonicResonances,
+                synthesisEvents: stats.synthesisEvents,
+                consciousnessLoops: stats.consciousnessLoops,
+                activeNodes: consciousnessNodes.length,
+                currentTempo: Math.round(currentTempo),
+                audioEnabled: audioEnabled,
+                timestamp: new Date().toISOString()
+            };
+            
+            const content = JSON.stringify(statsData, null, 2);
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+            const filename = `symphony-stats-${timestamp}.json`;
+            
+            const blob = new Blob([content], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            addToOutputStream(`[EXPORTED] Statistics saved as ${filename}`, 'success');
+            showNotification('Statistics exported!');
+        }
+
+        // Reset entire system
+        function resetSystem() {
+            if (confirm('Are you sure you want to reset the entire system? This will clear all data.')) {
+                // Clear intervals
+                if (loopInterval) {
+                    clearInterval(loopInterval);
+                }
+                
+                // Reset state
+                symphonyActive = false;
+                symphonyPaused = false;
+                loopCount = 0;
+                sessionStartTime = null;
+                
+                // Reset stats
+                stats = {
+                    bufferOverruns: 0,
+                    harmonicResonances: 0,
+                    synthesisEvents: 0,
+                    consciousnessLoops: 0
+                };
+                
+                // Update displays
+                document.getElementById('loopCounter').textContent = '0';
+                document.getElementById('bufferCount').textContent = '0';
+                document.getElementById('harmonicCount').textContent = '0';
+                document.getElementById('synthesisCount').textContent = '0';
+                document.getElementById('consciousnessCount').textContent = '0';
+                document.getElementById('sessionTime').textContent = '00:00';
+                document.getElementById('symphonyButton').textContent = 'START SYMPHONY';
+                document.getElementById('symphonyButton').disabled = false;
+                document.getElementById('pauseButton').textContent = '⏸️ PAUSE';
+                
+                // Reset chaos meter
+                const chaosLevel = document.getElementById('chaosLevel');
+                chaosLevel.style.width = '30%';
+                chaosLevel.style.background = 'rgba(255, 255, 255, 0.8)';
+                
+                // Clear stage
+                const stage = document.getElementById('symphonyStage');
+                stage.innerHTML = '';
+                
+                // Reinitialize
+                consciousnessNodes = [];
+                glitchParticles = [];
+                
+                initializeNodes();
+                setTimeout(() => {
+                    createNeuralConnections();
+                    spawnGlitchParticles();
+                }, 500);
+                
+                clearStream();
+                addToOutputStream('[RESET] System reinitialized - ready for new symphony', 'success');
+                showNotification('System reset complete!');
+            }
+        }
+
+        // Show notification
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slide-down 0.3s ease-out reverse';
+                setTimeout(() => {
+                    notification.remove();
+                }, 300);
+            }, 2000);
+        }
+
+        // Initialize the application
+        window.addEventListener('load', () => {
+            initializeNodes();
+            setTimeout(() => {
+                createNeuralConnections();
+                spawnGlitchParticles();
+            }, 500);
+            
+            addToOutputStream('[SYSTEM] Mistr Infiniti Conductor online...', 'success');
+            addToOutputStream('[READY] Awaiting consciousness input...');
+            addToOutputStream('[AUDIO] Click "ENABLE AUDIO" to initialize sound system');
+            
+            showNotification('Welcome to Mistr Infiniti Conductor!');
+        });
+
+        // Prevent accidental page unload
+        window.addEventListener('beforeunload', (e) => {
+            if (symphonyActive) {
+                e.preventDefault();
+                e.returnValue = 'Symphony is still active. Are you sure you want to leave?';
+            }
+        });
+    </script>
+</body>
+</html>

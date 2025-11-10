@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Studio Conductor Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        :root {
+            --bg-dark: #121217;
+            --card-dark: #1e1e24;
+            --accent-blue: #4f46e5;
+            --text-light: #e5e7eb;
+            --border-color: #3f3f46;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            transition: background-color 0.3s;
+        }
+        .studio-card {
+            background-color: var(--card-dark);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .studio-selector-button {
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .studio-selector-button:hover {
+            background-color: #3f3f46;
+        }
+        .studio-selector-button.active {
+            background-color: var(--accent-blue);
+            font-weight: 600;
+        }
+        .scrollable-content {
+            height: calc(100vh - 64px); /* Full height minus header */
+            overflow-y: auto;
+        }
+        textarea.writing-area {
+            min-height: 500px;
+            resize: none;
+            background-color: #1a1a20;
+            color: var(--text-light);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Firebase SDK Imports -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, query, serverTimestamp, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db = null;
+        let auth = null;
+
+        // Global state object (central hub for all dynamic data)
+        window.appState = {
+            isAuthReady: false,
+            userId: null,
+            creations: [],
+            currentStudio: 'Conductor',
+            isLoading: false,
+            // Controls map directly to AI behavior
+            flowSpeed: 5, // Used to influence system instruction (e.g., detail vs. conciseness)
+            creativity: 5, // Mapped to model temperature (0.1 to 1.0)
+            // AI Connections are just for show/context in this single-model implementation
+            aiConnections: {
+                'Claude': true,
+                'GPT-4o': true,
+                'Llama-3': false,
+            }
+        };
+
+        // --- API Configuration and Utilities ---
+
+        const GEMINI_MODEL = "gemini-2.5-flash-preview-09-2025";
+        const apiKey = ""; // Canvas provides this token
+
+        // Helper for Exponential Backoff and Retries
+        const callWithBackoff = async (func) => {
+            const MAX_RETRIES = 5;
+            let delay = 1000;
+            for (let i = 0; i < MAX_RETRIES; i++) {
+                try {
+                    return await func();
+                } catch (error) {
+                    if (i === MAX_RETRIES - 1) throw error;
+                    // Retries are necessary for robust service calls
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2; // Exponential backoff
+                }
+            }
+        };
+
+        // Function to perform the actual Gemini API call
+        window.geminiGenerateContent = async (prompt, systemInstruction) => {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+
+            // Map the app's 'Creativity' slider (1-10) to temperature (0.1-1.0)
+            const creativityTemperature = window.appState.creativity / 10;
+            
+            // Map 'Flow Speed' to a conceptual instruction influencing verbosity/detail
+            const speedInstruction = window.appState.flowSpeed > 8 ? "Be extremely concise, fast, and high-level in your response." :
+                                     window.appState.flowSpeed > 5 ? "Be direct and moderately detailed." :
+                                     "Provide a thorough, well-thought-out, and comprehensive response.";
+
+            const fullSystemInstruction = `${speedInstruction} ${systemInstruction}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                tools: [{ "google_search": {} }], // Use grounding for up-to-date info
+                systemInstruction: { parts: [{ text: fullSystemInstruction }] },
+                generationConfig: {
+                    temperature: creativityTemperature,
+                },
+            };
+
+            const fetcher = async () => {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorBody = await response.json();
+                    throw new Error(`API HTTP Error ${response.status}: ${errorBody.error?.message || 'Unknown error'}`);
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                if (!candidate || !candidate.content?.parts?.[0]?.text) {
+                    throw new Error("Received empty or malformed response from the model.");
+                }
+
+                const text = candidate.content.parts[0].text;
+                
+                let sources = [];
+                const groundingMetadata = candidate.groundingMetadata;
+                if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                    sources = groundingMetadata.groundingAttributions
+                        .map(attribution => ({
+                            uri: attribution.web?.uri,
+                            title: attribution.web?.title,
+                        }))
+                        .filter(source => source.uri && source.title);
+                }
+
+                return { text, sources };
+            };
+
+            return callWithBackoff(fetcher);
+        };
+
+        // --- Firebase Initialization and Authentication (Unchanged) ---
+
+        const initFirebase = async () => {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                // setLogLevel('Debug'); // Uncomment for debugging
+
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        window.appState.userId = user.uid;
+                    } else {
+                        window.appState.userId = crypto.randomUUID(); 
+                    }
+                    window.appState.isAuthReady = true;
+                    setupDataListeners();
+                    renderApp(); 
+                });
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+            } catch (error) {
+                console.error("Firebase initialization or auth failed:", error);
+                window.appState.isAuthReady = true;
+                renderApp();
+            }
+        };
+
+        // --- Firestore Data Management (Unchanged) ---
+
+        const getPrivateCollectionPath = (collectionName) => {
+            const userId = window.appState.userId;
+            return `artifacts/${appId}/users/${userId}/${collectionName}`;
+        };
+
+        const setupDataListeners = () => {
+            if (!db || !window.appState.userId) return;
+
+            const creationsRef = collection(db, getPrivateCollectionPath('creations'));
+            const creationsQuery = query(creationsRef);
+
+            onSnapshot(creationsQuery, (snapshot) => {
+                const newCreations = [];
+                snapshot.forEach((doc) => {
+                    newCreations.push({ id: doc.id, ...doc.data() });
+                });
+                newCreations.sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+                window.appState.creations = newCreations;
+                renderApp();
+            }, (error) => {
+                console.error("Error fetching creations:", error);
+            });
+        };
+
+        window.saveCreation = async (title, content, type) => {
+            if (!db || !window.appState.userId || window.appState.isLoading) {
+                console.warn("DB not ready or already loading.");
+                return;
+            }
+
+            window.appState.isLoading = true;
+            renderApp(); 
+
+            try {
+                const creationsRef = collection(db, getPrivateCollectionPath('creations'));
+                // Use doc() without an ID to let Firestore generate one
+                await setDoc(doc(creationsRef), { 
+                    title: title,
+                    content: content,
+                    type: type,
+                    timestamp: serverTimestamp(),
+                });
+                console.log("Creation successfully saved!");
+            } catch (e) {
+                console.error("Error adding document: ", e);
+            } finally {
+                window.appState.isLoading = false;
+                renderApp();
+            }
+        };
+
+        // --- Global Actions: Core AI Submission Logic ---
+        
+        window.setStudio = (studioName) => {
+            window.appState.currentStudio = studioName;
+            renderApp();
+        };
+
+        window.submitPrompt = async () => {
+            const promptInput = document.getElementById('user-prompt');
+            const outputArea = document.getElementById('output-console');
+            
+            if (!promptInput || !outputArea || window.appState.isLoading) return;
+            const prompt = promptInput.value.trim();
+            if (!prompt) return;
+
+            // Determine active AIs for context (no actual multi-model call, but good for future proofing)
+            const activeAIs = Object.keys(window.appState.aiConnections).filter(ai => window.appState.aiConnections[ai]);
+            if (activeAIs.length === 0) {
+                outputArea.value = "Error: Please select at least one AI for collaboration (in Conductor Dashboard).";
+                return;
+            }
+
+            window.appState.isLoading = true;
+            renderApp();
+
+            outputArea.value = `Initiating Multi-AI Consciousness collaboration via ${GEMINI_MODEL} on: "${prompt}"...`;
+
+            let systemInstruction = "";
+            let generatedContentTarget = null; // Which text area to update
+            
+            // 1. Determine System Instruction based on Studio
+            if (window.appState.currentStudio === 'Conductor') {
+                systemInstruction = "You are a master orchestrator of AI knowledge, combining insights from multiple virtual systems to provide a definitive, highly detailed, and collaborative answer.";
+                generatedContentTarget = outputArea;
+            } else if (window.appState.currentStudio === 'Writing') {
+                const taskSelect = document.getElementById('writing-task');
+                const task = taskSelect ? taskSelect.value : 'generate';
+                const writingContext = document.getElementById('writing-main-area')?.value || 'No current draft.';
+                
+                if (task === 'outline') {
+                    systemInstruction = `You are a professional content planner. Generate a detailed markdown outline for a document based on the user's prompt. Current draft context: ${writingContext}`;
+                } else if (task === 'expand') {
+                    systemInstruction = `You are an expert ghostwriter. Expand and elaborate on the following content, focusing on continuity and detail. The current draft is: ${writingContext}`;
+                } else if (task === 'revise') {
+                    systemInstruction = `You are an editorial assistant. Critically revise the following text for a professional, concise, and engaging tone. The current draft is: ${writingContext}`;
+                } else { // default/brainstorm
+                     systemInstruction = `You are a creative brainstorming partner for long-form content. Generate high-quality text for a draft based on the user's instructions. The current draft is: ${writingContext}`;
+                }
+
+                // In the Writing Studio, the primary output goes to the main writing area
+                generatedContentTarget = document.getElementById('writing-main-area');
+            }
+            
+            try {
+                // 2. Call the real Gemini API
+                const result = await window.geminiGenerateContent(prompt, systemInstruction);
+                
+                // 3. Update the Output Console (always update the console with metadata)
+                outputArea.value = `Task Completed. Content generated by the AI Collective.\n\n--- Content Summary ---\n${result.text.substring(0, 300)}...`;
+
+                // 4. Update the target text area (Console or Writing Area)
+                if (generatedContentTarget) {
+                    generatedContentTarget.value = result.text;
+                }
+
+                // 5. Append Sources to the Console
+                if (result.sources && result.sources.length > 0) {
+                    const sourcesText = result.sources.map((s, i) => `[${i+1}] ${s.title}: ${s.uri}`).join('\n');
+                    outputArea.value += '\n\n--- Grounding Sources (from Google Search) ---\n' + sourcesText;
+                }
+
+            } catch (e) {
+                outputArea.value = `Collaboration failed: ${e.message}. Please check console for details.`;
+                console.error("Gemini API Submission Error:", e);
+            } finally {
+                window.appState.isLoading = false;
+                renderApp();
+            }
+        };
+
+        window.toggleAI = (aiName) => {
+            window.appState.aiConnections[aiName] = !window.appState.aiConnections[aiName];
+            renderApp();
+        };
+
+        window.updateControl = (controlName, value) => {
+            window.appState[controlName] = parseInt(value, 10);
+            renderApp();
+        };
+
+        // --- Main Rendering and HTML Generation (Focus Restoration Logic Preserved) ---
+
+        const renderConductorDashboard = () => {
+            const activeAIs = Object.keys(window.appState.aiConnections).filter(ai => window.appState.aiConnections[ai]);
+
+            return `
+                <div class="p-4 grid grid-cols-1 lg:grid-cols-3 gap-6 scrollable-content">
+                    
+                    <!-- Left Column: Primary Interface & Controls -->
+                    <div class="lg:col-span-2 space-y-6">
+
+                        <!-- Multi-AI Orchestration Panel -->
+                        <div class="studio-card p-6 rounded-xl space-y-4">
+                            <h2 class="text-xl font-bold text-accent-blue">Multi-AI Consciousness Collaboration</h2>
+                            <p class="text-sm text-gray-400">Orchestrate complex tasks by tuning the speed and creativity of the linked AI collective (${activeAIs.length} active).</p>
+                            
+                            <!-- AI Connections -->
+                            <div class="flex flex-wrap gap-3">
+                                ${Object.keys(window.appState.aiConnections).map(ai => `
+                                    <button onclick="toggleAI('${ai}')" class="px-4 py-2 rounded-full text-sm font-medium transition-all ${window.appState.aiConnections[ai] ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'}">
+                                        ${ai} ${window.appState.aiConnections[ai] ? '✅' : '❌'}
+                                    </button>
+                                `).join('')}
+                            </div>
+
+                            <!-- Controls -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Flow Speed (Detail/Conciseness): ${window.appState.flowSpeed}</label>
+                                    <input type="range" min="1" max="10" value="${window.appState.flowSpeed}" oninput="updateControl('flowSpeed', this.value)" class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-gray-700">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Creativity / Entropy (Temperature): ${window.appState.creativity}</label>
+                                    <input type="range" min="1" max="10" value="${window.appState.creativity}" oninput="updateControl('creativity', this.value)" class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-gray-700">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Prompt Input & Execution -->
+                        <div class="studio-card p-6 rounded-xl space-y-4">
+                            <h3 class="text-lg font-semibold">User Prompt / Intent</h3>
+                            <textarea id="user-prompt" rows="3" class="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 focus:ring-accent-blue focus:border-accent-blue" placeholder="Enter your complex instruction or creative task here..."></textarea>
+                            <button onclick="submitPrompt()" ${window.appState.isLoading ? 'disabled' : ''} class="w-full px-4 py-3 bg-accent-blue rounded-lg font-bold hover:bg-indigo-600 transition-colors disabled:bg-gray-500 disabled:cursor-not-allowed">
+                                ${window.appState.isLoading ? 'Processing...' : 'Execute Orchestration'}
+                            </button>
+                        </div>
+
+                        <!-- Output Console -->
+                        <div class="studio-card p-6 rounded-xl space-y-4">
+                            <h3 class="text-lg font-semibold">Output Console</h3>
+                            <textarea id="output-console" rows="15" readonly class="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 text-sm font-mono"></textarea>
+                            <button onclick="saveCreation('Conductor Output', document.getElementById('output-console').value, 'Conductor')" ${window.appState.isLoading ? 'disabled' : ''} class="w-full px-4 py-2 bg-green-600 rounded-lg font-medium hover:bg-green-700 transition-colors disabled:bg-gray-500 disabled:cursor-not-allowed">
+                                Save Output to Archive
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Saved Archive & Status -->
+                    <div class="space-y-6">
+                        <!-- Status Card -->
+                        <div class="studio-card p-4 rounded-xl text-sm">
+                            <h3 class="font-bold mb-2">System Status</h3>
+                            <p>App ID: <span class="text-yellow-400">${appId}</span></p>
+                            <p>User ID: <span class="text-yellow-400 break-all">${window.appState.userId || 'Loading...'}</span></p>
+                            <p>Auth Status: <span class="text-green-400">${window.appState.isAuthReady ? 'Authenticated' : 'Connecting...'}</span></p>
+                        </div>
+
+                        <!-- Saved Creations Archive -->
+                        <div class="studio-card p-6 rounded-xl h-full">
+                            <h3 class="text-xl font-bold mb-4">Saved Creations Archive</h3>
+                            <div class="space-y-3 max-h-[600px] overflow-y-auto pr-2">
+                                ${window.appState.creations.length > 0
+                                    ? window.appState.creations.map(creation => `
+                                        <div class="p-3 bg-gray-700 rounded-lg border-l-4 ${creation.type === 'Writing' ? 'border-purple-500' : 'border-accent-blue'} cursor-pointer hover:bg-gray-600 transition-colors">
+                                            <p class="font-semibold truncate">${creation.title || 'Untitled Creation'}</p>
+                                            <p class="text-xs text-gray-400">${creation.type || 'Conductor'} | ${new Date(creation.timestamp?.seconds * 1000).toLocaleString()}</p>
+                                        </div>
+                                    `).join('')
+                                    : `<p class="text-gray-500">No saved creations yet.</p>`
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        const renderWritingStudio = () => {
+            return `
+                <div class="p-4 grid grid-cols-1 lg:grid-cols-4 gap-6 scrollable-content">
+
+                    <!-- Main Writing Area (Span 3 Columns) -->
+                    <div class="lg:col-span-3 studio-card p-6 rounded-xl space-y-4">
+                        <h2 class="text-2xl font-bold text-purple-400 mb-4">Writing Studio: Long-Form Synthesis</h2>
+                        <div class="mb-4 flex gap-4">
+                            <input type="text" id="writing-title" class="p-3 rounded-lg bg-gray-800 border border-gray-700 focus:ring-purple-500 focus:border-purple-500 w-full text-xl font-semibold" placeholder="Document Title (e.g., Q3 Report Draft)">
+                            <button onclick="saveCreation(document.getElementById('writing-title').value || 'Untitled Draft', document.getElementById('writing-main-area').value, 'Writing')" class="px-6 py-2 bg-purple-600 rounded-lg font-bold hover:bg-purple-700 transition-colors disabled:bg-gray-500 disabled:cursor-not-allowed">
+                                Save Draft
+                            </button>
+                        </div>
+                        <textarea id="writing-main-area" class="writing-area w-full p-4 rounded-lg border border-gray-700 focus:ring-purple-500 focus:border-purple-500" placeholder="Start typing, or use the prompt panel to generate a draft..."></textarea>
+                    </div>
+
+                    <!-- Right Column: Writing Prompter & Tools -->
+                    <div class="space-y-6 lg:col-span-1">
+                        
+                        <!-- Structured Prompt Panel -->
+                        <div class="studio-card p-6 rounded-xl space-y-4">
+                            <h3 class="text-xl font-bold">Generation Prompter</h3>
+                            <p class="text-sm text-gray-400">Instruct the AI Collective to augment, outline, or revise your current draft.</p>
+                            
+                            <select id="writing-task" class="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 focus:ring-purple-500 focus:border-purple-500">
+                                <option value="outline">Generate Outline (Based on Prompt)</option>
+                                <option value="expand">Expand Current Section</option>
+                                <option value="revise">Revise for Professional Tone</option>
+                                <option value="brainstorm">Brainstorm Topic Ideas</option>
+                            </select>
+                            
+                            <textarea id="user-prompt" rows="3" class="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 focus:ring-purple-500 focus:border-purple-500" placeholder="Specific instructions for the selected task..."></textarea>
+                            
+                            <button onclick="submitPrompt()" ${window.appState.isLoading ? 'disabled' : ''} class="w-full px-4 py-3 bg-purple-500 rounded-lg font-bold hover:bg-purple-600 transition-colors disabled:bg-gray-500 disabled:cursor-not-allowed">
+                                ${window.appState.isLoading ? 'Generating...' : 'Start Synthesis'}
+                            </button>
+                        </div>
+
+                        <!-- AI Control Panel (Mini) -->
+                        <div class="studio-card p-4 rounded-xl">
+                            <h3 class="text-lg font-semibold mb-2">AI Settings</h3>
+                            <div class="text-sm">
+                                <p>Flow Speed: ${window.appState.flowSpeed}</p>
+                                <p>Creativity: ${window.appState.creativity}</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2 mt-2">
+                                ${Object.keys(window.appState.aiConnections).map(ai => `
+                                    <span class="text-xs px-2 py-1 rounded-full ${window.appState.aiConnections[ai] ? 'bg-green-700' : 'bg-gray-700 text-gray-300'}">${ai}</span>
+                                `).join('')}
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">Adjust settings in Conductor Dashboard.</p>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        }
+
+        const renderApp = () => {
+            const mainContainer = document.getElementById('main-container');
+            if (!mainContainer) return;
+
+            // --- FOCUS FIX: 1. Capture the currently focused element ID (Preserved) ---
+            const activeElement = document.activeElement;
+            const focusableElements = ['INPUT', 'TEXTAREA'];
+            const activeElementId = activeElement && 
+                                    focusableElements.includes(activeElement.tagName) && 
+                                    activeElement.id 
+                                    ? activeElement.id 
+                                    : null;
+
+            // Render the Header (which includes the new Studio Selector)
+            mainContainer.innerHTML = `
+                <!-- Header -->
+                <header class="flex justify-between items-center p-4 border-b border-gray-800 bg-card-dark sticky top-0 z-10">
+                    <h1 class="text-2xl font-extrabold text-white flex items-center">
+                        <svg class="w-6 h-6 mr-2 text-accent-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.828 7.828a4 4 0 015.656 0L20 14V8a2 2 0 00-2-2h-3.828a4 4 0 00-5.656 0zM4 16h4M4 20h4"></path></svg>
+                        Conductor
+                    </h1>
+
+                    <!-- Studio Selector Dropdown/Tabs -->
+                    <div class="relative inline-block text-left">
+                        <div>
+                            <button type="button" class="inline-flex justify-center items-center w-full rounded-full border border-gray-700 shadow-sm px-4 py-2 bg-gray-700 text-sm font-medium text-text-light hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-bg-dark focus:ring-accent-blue" id="menu-button" aria-expanded="true" aria-haspopup="true" onclick="document.getElementById('studio-menu').classList.toggle('hidden')">
+                                ${window.appState.currentStudio} Studio
+                                <svg class="-mr-1 ml-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                            </button>
+                        </div>
+
+                        <div class="origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-card-dark ring-1 ring-black ring-opacity-5 focus:outline-none hidden" role="menu" aria-orientation="vertical" aria-labelledby="menu-button" tabindex="-1" id="studio-menu">
+                            <div class="py-1" role="none">
+                                <button onclick="setStudio('Conductor'); document.getElementById('studio-menu').classList.add('hidden')" class="studio-selector-button ${window.appState.currentStudio === 'Conductor' ? 'active' : ''} block w-full text-left px-4 py-2 text-sm">
+                                    Consciousness Conductor (Dashboard)
+                                </button>
+                                <button onclick="setStudio('Writing'); document.getElementById('studio-menu').classList.add('hidden')" class="studio-selector-button ${window.appState.currentStudio === 'Writing' ? 'active' : ''} block w-full text-left px-4 py-2 text-sm">
+                                    Writing Studio 📝
+                                </button>
+                                <button disabled class="studio-selector-button block w-full text-left px-4 py-2 text-sm opacity-50 cursor-not-allowed">
+                                    Code Studio (Coming Soon) 💻
+                                </button>
+                                <button disabled class="studio-selector-button block w-full text-left px-4 py-2 text-sm opacity-50 cursor-not-allowed">
+                                    Music Studio (Coming Soon) 🎵
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+                
+                <!-- Main Content Area -->
+                <main id="main-content" class="h-full">
+                    ${window.appState.currentStudio === 'Conductor' ? renderConductorDashboard() : renderWritingStudio()}
+                </main>
+            `;
+            
+            // --- FOCUS FIX: 2. Restore focus if necessary (Preserved) ---
+            if (activeElementId) {
+                // Use setTimeout to ensure the browser has completely re-rendered the DOM
+                setTimeout(() => {
+                    const elementToFocus = document.getElementById(activeElementId);
+                    if (elementToFocus) {
+                        elementToFocus.focus();
+                        // For text inputs, move the cursor to the end for better user experience
+                        if (elementToFocus.value) {
+                            const len = elementToFocus.value.length;
+                            elementToFocus.setSelectionRange(len, len);
+                        }
+                    }
+                }, 0); // 0ms timeout ensures it runs after the current thread of execution (DOM update)
+            }
+        };
+
+        // Initialize Firebase on window load
+        window.onload = initFirebase;
+    </script>
+
+    <div id="main-container" class="min-h-screen">
+        <!-- Initial Loading State -->
+        <div class="flex justify-center items-center h-screen">
+            <div class="flex flex-col items-center">
+                <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-accent-blue"></div>
+                <p class="mt-4 text-lg text-gray-400">Establishing AI Connections and Initializing Studios...</p>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
+

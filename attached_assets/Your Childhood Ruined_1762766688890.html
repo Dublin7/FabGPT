@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruined Childhood Remix Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap');
+        
+        :root {
+            --chaos-primary: #ff6b9d;
+            --chaos-secondary: #4ecdc4;
+            --chaos-accent: #45b7d1;
+            --chaos-warning: #f9ca24;
+            --chaos-danger: #ff3838;
+        }
+
+        .chaos-font {
+            font-family: 'Fredoka', cursive;
+        }
+
+        .chaos-gradient {
+            background: linear-gradient(135deg, var(--chaos-primary), var(--chaos-secondary), var(--chaos-accent));
+        }
+
+        .glitch-effect {
+            position: relative;
+            animation: glitch 2s infinite;
+        }
+
+        @keyframes glitch {
+            0%, 100% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+        }
+
+        .chaos-border {
+            border: 3px solid;
+            border-image: linear-gradient(45deg, var(--chaos-primary), var(--chaos-secondary), var(--chaos-accent)) 1;
+        }
+
+        .upload-zone {
+            border: 3px dashed #94a3b8;
+            transition: all 0.3s ease;
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--chaos-primary);
+            background-color: rgba(255, 107, 157, 0.1);
+            transform: scale(1.02);
+        }
+
+        .chaos-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--chaos-primary);
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 0 10px rgba(255, 107, 157, 0.5);
+        }
+
+        .chaos-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--chaos-primary);
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 0 10px rgba(255, 107, 157, 0.5);
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .generated-image {
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            transition: transform 0.3s ease;
+        }
+
+        .generated-image:hover {
+            transform: scale(1.05);
+        }
+
+        .chaos-hover {
+            transition: all 0.3s ease;
+        }
+
+        .chaos-hover:hover {
+            animation: chaosHover 0.5s infinite alternate;
+            filter: hue-rotate(180deg) saturate(150%);
+        }
+
+        @keyframes chaosHover {
+            0% { transform: scale(1.05) skew(1deg, 0deg); }
+            100% { transform: scale(1.05) skew(-1deg, 2deg); }
+        }
+
+        .live-glitch {
+            animation: liveGlitch 3s infinite;
+        }
+
+        @keyframes liveGlitch {
+            0%, 95% { transform: translate(0); filter: hue-rotate(0deg); }
+            5% { transform: translate(2px, -1px); filter: hue-rotate(90deg); }
+            10% { transform: translate(-1px, 2px); filter: hue-rotate(180deg); }
+            15% { transform: translate(0); filter: hue-rotate(270deg); }
+        }
+
+        .chaos-explosion {
+            animation: chaosExplosion 2s ease-out;
+        }
+
+        @keyframes chaosExplosion {
+            0% { transform: scale(1); filter: brightness(1) contrast(1); }
+            20% { transform: scale(1.2) rotate(5deg); filter: brightness(2) contrast(3) hue-rotate(180deg); }
+            40% { transform: scale(0.8) rotate(-3deg); filter: brightness(0.5) contrast(2) hue-rotate(270deg); }
+            60% { transform: scale(1.1) rotate(2deg); filter: brightness(1.5) contrast(1.5) hue-rotate(90deg); }
+            100% { transform: scale(1) rotate(0deg); filter: brightness(1) contrast(1) hue-rotate(0deg); }
+        }
+
+        .neon-theme {
+            background: linear-gradient(45deg, #0a0a0a, #1a1a2e, #16213e);
+            color: #00ff9f;
+        }
+
+        .neon-border {
+            border: 2px solid #00ff9f;
+            box-shadow: 0 0 20px #00ff9f50;
+        }
+
+        .caption-option {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .caption-option:hover {
+            border-color: var(--chaos-primary);
+            background-color: rgba(255, 107, 157, 0.1);
+        }
+
+        .caption-option.selected {
+            border-color: var(--chaos-secondary);
+            background-color: rgba(78, 205, 196, 0.2);
+        }
+
+        .chaos-loading {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chaos-loading::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 107, 157, 0.4), transparent);
+            animation: scanline 2s infinite;
+        }
+
+        @keyframes scanline {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .dark .upload-zone {
+            border-color: #64748b;
+        }
+
+        .dark .upload-zone.dragover {
+            background-color: rgba(255, 107, 157, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors">
+    <div class="container mx-auto px-4 py-6 max-w-6xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl md:text-6xl font-bold chaos-font glitch-effect mb-4">
+                <span class="chaos-gradient bg-clip-text text-transparent">
+                    Ruined Childhood Remix
+                </span>
+            </h1>
+            <p class="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+                Transform your images into chaotic, absurd masterpieces! Upload your memes and watch the AI destroy them in the most beautiful way possible.
+            </p>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="mb-8">
+            <div class="upload-zone rounded-xl p-8 text-center bg-white dark:bg-gray-800 shadow-lg" id="uploadZone">
+                <div class="mb-4">
+                    <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <p class="text-xl font-semibold mb-2">Drop your memes here to get started!</p>
+                <p class="text-gray-500 dark:text-gray-400 mb-4">Or click to browse your files</p>
+                <input type="file" id="imageInput" multiple accept="image/*" class="hidden">
+                <button onclick="document.getElementById('imageInput').click()" class="chaos-gradient text-white px-6 py-3 rounded-lg font-semibold hover:shadow-lg transition-all duration-300 transform hover:scale-105">
+                    Choose Files
+                </button>
+            </div>
+        </div>
+
+        <!-- Uploaded Images Preview -->
+        <div id="uploadedImagesSection" class="mb-8 hidden">
+            <h3 class="text-2xl font-bold chaos-font mb-4">Your Original Images</h3>
+            <div id="uploadedImages" class="image-grid"></div>
+        </div>
+
+        <!-- Controls Section -->
+        <div id="controlsSection" class="mb-8 hidden">
+            <div class="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-lg">
+                <h3 class="text-2xl font-bold chaos-font mb-6">Chaos Parameters</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Chaos Level -->
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Chaos Level</label>
+                        <input type="range" id="chaosLevel" min="1" max="10" value="7" class="w-full chaos-slider">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>Subtle</span>
+                            <span id="chaosValue">7</span>
+                            <span>MAXIMUM CHAOS</span>
+                        </div>
+                    </div>
+
+                    <!-- Style Selection -->
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Transformation Style</label>
+                        <select id="transformStyle" class="w-full p-2 border rounded-lg bg-white dark:bg-gray-700 text-base">
+                            <option value="glitch">Glitch Horror</option>
+                            <option value="surreal">Surreal Nightmare</option>
+                            <option value="psychedelic">Psychedelic Madness</option>
+                            <option value="cartoon">Cartoon Chaos</option>
+                            <option value="abstract">Abstract Destruction</option>
+                            <option value="horror">Horror Movie</option>
+                            <option value="fusion">Multi-Layer Fusion</option>
+                        </select>
+                    </div>
+
+                    <!-- Caption Style -->
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Caption Vibes</label>
+                        <select id="captionStyle" class="w-full p-2 border rounded-lg bg-white dark:bg-gray-700 text-base">
+                            <option value="cursed">Cursed & Disturbing</option>
+                            <option value="absurd">Absurd & Random</option>
+                            <option value="existential">Existential Dread</option>
+                            <option value="nostalgic">Ruined Nostalgia</option>
+                            <option value="chaotic">Pure Chaos</option>
+                            <option value="supercursed">🔥 SUPER CURSED 🔥</option>
+                        </select>
+                    </div>
+
+                    <!-- Caption Variants -->
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Caption Variants</label>
+                        <select id="captionVariants" class="w-full p-2 border rounded-lg bg-white dark:bg-gray-700 text-base">
+                            <option value="1">Single Caption</option>
+                            <option value="3">3 Options (Pick Best)</option>
+                            <option value="5">5 Options (Maximum Choice)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Chaos Buttons -->
+                <div class="mt-6 flex flex-wrap justify-center gap-4">
+                    <button id="randomChaosBtn" class="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2 rounded-lg font-semibold hover:shadow-lg transition-all duration-300 transform hover:scale-105">
+                        🎲 RANDOM CHAOS
+                    </button>
+                    <button id="soundToggle" class="bg-gradient-to-r from-green-500 to-blue-500 text-white px-6 py-2 rounded-lg font-semibold hover:shadow-lg transition-all duration-300 transform hover:scale-105">
+                        🔊 CHAOS SOUNDS: ON
+                    </button>
+                    <button id="themeToggle" class="bg-gradient-to-r from-yellow-500 to-red-500 text-white px-6 py-2 rounded-lg font-semibold hover:shadow-lg transition-all duration-300 transform hover:scale-105">
+                        🌈 NEON MODE
+                    </button>
+                    <button id="safeModeToggle" class="bg-gradient-to-r from-gray-500 to-gray-600 text-white px-6 py-2 rounded-lg font-semibold hover:shadow-lg transition-all duration-300 transform hover:scale-105">
+                        🛡️ SAFE MODE: OFF
+                    </button>
+                    <button id="offlineModeToggle" class="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-6 py-2 rounded-lg font-semibold hover:shadow-lg transition-all duration-300 transform hover:scale-105">
+                        🏠 OFFLINE MODE: OFF
+                    </button>
+                </div>
+
+                <!-- Generate Button -->
+                <div class="mt-6 text-center">
+                    <button id="generateBtn" class="chaos-gradient text-white px-8 py-4 rounded-lg font-bold text-lg hover:shadow-lg transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed">
+                        🔥 DESTROY MY IMAGES 🔥
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generation Progress -->
+        <div id="progressSection" class="mb-8 hidden">
+            <div class="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-lg">
+                <h3 class="text-xl font-bold mb-4">Generating Chaos...</h3>
+                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-4 mb-4">
+                    <div id="progressBar" class="chaos-gradient h-4 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p id="progressText" class="text-center text-gray-600 dark:text-gray-400">Preparing for chaos...</p>
+            </div>
+        </div>
+
+        <!-- Generated Results -->
+        <div id="resultsSection" class="mb-8 hidden">
+            <h3 class="text-2xl font-bold chaos-font mb-4">Your Chaotic Masterpieces</h3>
+            <div id="generatedResults" class="space-y-6"></div>
+        </div>
+    </div>
+
+    <script>
+        // Dark mode detection
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+
+        // Global variables
+        let uploadedImages = [];
+        let generationInProgress = false;
+        let soundEnabled = true;
+        let neonMode = false;
+        let selectedCaptions = new Map();
+        let audioContext = null;
+        let chaosLoopInterval = null;
+        let safeMode = false;
+        let offlineMode = false;
+
+        // Offline caption generation
+        const chaosWords = {
+            nouns: ["toaster", "grandma", "alien", "banana", "skeleton", "unicorn", "robot", "pickle", "dimension", "meme", "void", "potato", "ghost", "chicken", "reality"],
+            verbs: ["screams", "dances", "explodes", "whispers", "melts", "glitches", "transcends", "vibes", "corrupts", "ascends", "implodes", "rickrolls", "haunts", "pixelates", "manifests"],
+            adjectives: ["cursed", "glitched", "slimy", "haunted", "forbidden", "chaotic", "possessed", "interdimensional", "corrupted", "blessed", "cosmic", "eldritch", "surreal", "backwards", "sentient"],
+            endings: ["into the void", "at 3AM", "in your dreams", "when nobody's watching", "from another timeline", "with malicious intent", "backwards through time", "in Comic Sans", "for eternity", "until the heat death of the universe"]
+        };
+
+        function generateOfflineCaption(style = 'chaotic') {
+            const { nouns, verbs, adjectives, endings } = chaosWords;
+            
+            const templates = {
+                cursed: () => `The ${pickRandom(adjectives)} ${pickRandom(nouns)} ${pickRandom(verbs)} ${pickRandom(endings)}`,
+                absurd: () => `${pickRandom(nouns).toUpperCase()} ${pickRandom(verbs)} because ${pickRandom(adjectives)} ${pickRandom(nouns)} said so`,
+                existential: () => `Why does the ${pickRandom(adjectives)} ${pickRandom(nouns)} ${pickRandom(verbs)}? We may never know.`,
+                nostalgic: () => `Remember when ${pickRandom(nouns)} was ${pickRandom(adjectives)}? Pepperidge Farm ${pickRandom(verbs)}.`,
+                chaotic: () => `${pickRandom(nouns)} ${pickRandom(verbs)} ${pickRandom(adjectives)} ${pickRandom(endings)} CHAOS!`,
+                supercursed: () => `THE ${pickRandom(adjectives).toUpperCase()} ${pickRandom(nouns).toUpperCase()} ${pickRandom(verbs).toUpperCase()} AND REALITY ${pickRandom(verbs).toUpperCase()}`
+            };
+            
+            return templates[style] ? templates[style]() : templates.chaotic();
+        }
+
+        function pickRandom(array) {
+            return array[Math.floor(Math.random() * array.length)];
+        }
+
+        // DOM elements
+        const uploadZone = document.getElementById('uploadZone');
+        const imageInput = document.getElementById('imageInput');
+        const uploadedImagesSection = document.getElementById('uploadedImagesSection');
+        const uploadedImagesContainer = document.getElementById('uploadedImages');
+        const controlsSection = document.getElementById('controlsSection');
+        const generateBtn = document.getElementById('generateBtn');
+        const progressSection = document.getElementById('progressSection');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const resultsSection = document.getElementById('resultsSection');
+        const generatedResults = document.getElementById('generatedResults');
+        const chaosLevel = document.getElementById('chaosLevel');
+        const chaosValue = document.getElementById('chaosValue');
+
+        // Drag and drop functionality
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const files = Array.from(e.dataTransfer.files).filter(file => file.type.startsWith('image/'));
+            if (files.length > 0) {
+                handleImageUpload(files);
+            }
+        });
+
+        // File input change
+        imageInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length > 0) {
+                handleImageUpload(files);
+            }
+        });
+
+        // Chaos level slider
+        chaosLevel.addEventListener('input', (e) => {
+            chaosValue.textContent = e.target.value;
+        });
+
+        // Handle image upload
+        function handleImageUpload(files) {
+            uploadedImages = [];
+            uploadedImagesContainer.innerHTML = '';
+
+            files.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const imageData = {
+                        file: file,
+                        dataUrl: e.target.result,
+                        name: file.name
+                    };
+                    uploadedImages.push(imageData);
+
+                    // Create preview
+                    const imageDiv = document.createElement('div');
+                    imageDiv.className = 'relative group';
+                    imageDiv.innerHTML = `
+                        <img src="${e.target.result}" alt="${file.name}" class="w-full h-48 object-cover rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                        <div class="absolute bottom-2 left-2 bg-black bg-opacity-75 text-white text-xs px-2 py-1 rounded">
+                            ${file.name}
+                        </div>
+                    `;
+                    uploadedImagesContainer.appendChild(imageDiv);
+
+                    // Show sections when images are uploaded
+                    if (uploadedImages.length === files.length) {
+                        uploadedImagesSection.classList.remove('hidden');
+                        controlsSection.classList.remove('hidden');
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Initialize audio context
+        function initAudioContext() {
+            if (!audioContext) {
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.warn('Audio context not supported');
+                }
+            }
+        }
+
+        // Enhanced Sound effects with rhythm patterns
+        const chaosAudio = {
+            glitch: () => playTone(200, 100),
+            boom: () => playTone(50, 200),
+            zap: () => playTone(800, 50),
+            random: () => playTone(Math.random() * 1000 + 100, Math.random() * 200 + 50),
+            rhythm: (chaosLevel) => playRhythmPattern(chaosLevel)
+        };
+
+        function playRhythmPattern(chaosLevel) {
+            if (!soundEnabled) return;
+            
+            const baseFreq = 200;
+            const frequencies = [];
+            const timings = [];
+            
+            // Generate pattern based on chaos level
+            for (let i = 0; i < chaosLevel; i++) {
+                frequencies.push(baseFreq + (i * 100) + Math.random() * 200);
+                timings.push(i * (100 + Math.random() * 100));
+            }
+            
+            frequencies.forEach((freq, idx) => {
+                setTimeout(() => playTone(freq, 80), timings[idx]);
+            });
+        }
+
+        function playTone(frequency, duration) {
+            if (!soundEnabled) return;
+            initAudioContext();
+            if (!audioContext) return;
+            
+            try {
+                // Resume context if it's suspended
+                if (audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = frequency;
+                oscillator.type = 'square';
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration / 1000);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration / 1000);
+            } catch (e) {
+                console.warn('Audio playback failed:', e);
+            }
+        }
+
+        // Button event listeners
+        document.getElementById('randomChaosBtn').addEventListener('click', () => {
+            randomizeChaosSettings();
+            chaosAudio.random();
+        });
+
+        document.getElementById('soundToggle').addEventListener('click', (e) => {
+            soundEnabled = !soundEnabled;
+            e.target.textContent = soundEnabled ? '🔊 CHAOS SOUNDS: ON' : '🔇 CHAOS SOUNDS: OFF';
+            chaosAudio.zap();
+        });
+
+        document.getElementById('themeToggle').addEventListener('click', (e) => {
+            neonMode = !neonMode;
+            document.body.classList.toggle('neon-theme', neonMode);
+            e.target.textContent = neonMode ? '🌈 NORMAL MODE' : '🌈 NEON MODE';
+            chaosAudio.boom();
+        });
+
+        document.getElementById('safeModeToggle').addEventListener('click', (e) => {
+            safeMode = !safeMode;
+            e.target.textContent = safeMode ? '🛡️ SAFE MODE: ON' : '🛡️ SAFE MODE: OFF';
+            
+            // Reduce or enhance animations based on safe mode
+            const glitchElements = document.querySelectorAll('.glitch-effect, .chaos-hover');
+            glitchElements.forEach(el => {
+                if (safeMode) {
+                    el.style.animationDuration = '5s';
+                    el.style.animationIterationCount = '3';
+                } else {
+                    el.style.animationDuration = '';
+                    el.style.animationIterationCount = '';
+                }
+            });
+            
+            chaosAudio.zap();
+        });
+
+        document.getElementById('offlineModeToggle').addEventListener('click', (e) => {
+            offlineMode = !offlineMode;
+            e.target.textContent = offlineMode ? '🏠 OFFLINE MODE: ON' : '🏠 OFFLINE MODE: OFF';
+            
+            if (offlineMode) {
+                progressText.textContent = 'Offline mode enabled - using local chaos generation!';
+            }
+            
+            chaosAudio.boom();
+        });
+
+        function randomizeChaosSettings() {
+            const chaos = Math.floor(Math.random() * 10) + 1;
+            const styles = ['glitch', 'surreal', 'psychedelic', 'cartoon', 'abstract', 'horror', 'fusion'];
+            const captions = ['cursed', 'absurd', 'existential', 'nostalgic', 'chaotic', 'supercursed'];
+            const variants = [1, 3, 5];
+
+            document.getElementById('chaosLevel').value = chaos;
+            document.getElementById('chaosValue').textContent = chaos;
+            document.getElementById('transformStyle').value = styles[Math.floor(Math.random() * styles.length)];
+            document.getElementById('captionStyle').value = captions[Math.floor(Math.random() * captions.length)];
+            document.getElementById('captionVariants').value = variants[Math.floor(Math.random() * variants.length)];
+
+            // Add explosion effect
+            document.querySelector('.chaos-gradient').classList.add('chaos-explosion');
+            setTimeout(() => {
+                document.querySelector('.chaos-gradient').classList.remove('chaos-explosion');
+            }, 2000);
+        }
+
+        // Register AI handlers (check if Poe API exists)
+        if (window.Poe && window.Poe.registerHandler) {
+            window.Poe.registerHandler("image-generator", (result, context) => {
+                const imageIndex = context.imageIndex;
+                const msg = result.responses[0];
+
+                if (msg.status === "error") {
+                    showError(`Error generating image ${imageIndex + 1}: ${msg.statusText}`);
+                    updateProgress(imageIndex + 1, uploadedImages.length);
+                } else if (msg.status === "complete") {
+                    if (msg.attachments?.length > 0) {
+                        const imageAttachment = msg.attachments[0];
+                        displayGeneratedImage(imageIndex, imageAttachment.url, context.originalImage, context.captions);
+                        chaosAudio.boom();
+                        
+                        // Random chaos explosion effect (10% chance)
+                        if (Math.random() < 0.1) {
+                            triggerChaosExplosion();
+                        }
+                    } else {
+                        showError(`No image generated for image ${imageIndex + 1}`);
+                    }
+                    updateProgress(imageIndex + 1, uploadedImages.length);
+                }
+            });
+
+            window.Poe.registerHandler("caption-variants", (result, context) => {
+                const msg = result.responses[0];
+                if (msg.status === "complete") {
+                    const captions = msg.content.split('\n').filter(line => line.trim());
+                    generateImageWithCaptions(context.imageIndex, context.originalImage, captions);
+                } else if (msg.status === "error") {
+                    generateImageWithCaptions(context.imageIndex, context.originalImage, [""]);
+                }
+            });
+        } else {
+            console.warn('Poe API not available - running in demo mode');
+        }
+
+
+
+        function triggerChaosExplosion() {
+            const body = document.body;
+            body.style.filter = 'hue-rotate(180deg) saturate(200%) brightness(150%)';
+            chaosAudio.glitch();
+            
+            setTimeout(() => {
+                body.style.filter = '';
+            }, 1000);
+        }
+
+        // Generate button click with offline mode support
+        generateBtn.addEventListener('click', async () => {
+            if (uploadedImages.length === 0 || generationInProgress) return;
+
+            generationInProgress = true;
+            generateBtn.disabled = true;
+            progressSection.classList.remove('hidden');
+            resultsSection.classList.add('hidden');
+            generatedResults.innerHTML = '';
+
+            progressBar.style.width = '0%';
+            progressText.textContent = offlineMode ? 'Starting offline chaos generation...' : 'Starting chaos generation...';
+
+            // Play rhythm pattern based on chaos level
+            chaosAudio.rhythm(parseInt(document.getElementById('chaosLevel').value));
+
+            if (offlineMode) {
+                // Generate offline chaos with simulated delays
+                await generateOfflineChaos();
+            } else {
+                // Use parallel processing for online mode
+                await generateOnlineChaosParallel();
+            }
+        });
+
+        // Offline chaos generation
+        async function generateOfflineChaos() {
+            for (let i = 0; i < uploadedImages.length; i++) {
+                // Simulate AI processing delay
+                await simulateProcessingDelay(i);
+                
+                // Generate offline captions
+                const captionVariantsValue = parseInt(document.getElementById('captionVariants').value);
+                const captionStyleValue = document.getElementById('captionStyle').value;
+                const captions = [];
+                
+                for (let j = 0; j < captionVariantsValue; j++) {
+                    captions.push(generateOfflineCaption(captionStyleValue));
+                }
+                
+                // Create "processed" image (apply basic filter as placeholder)
+                const processedImageUrl = await applyOfflineFilter(uploadedImages[i].dataUrl, i);
+                
+                displayGeneratedImage(i, processedImageUrl, uploadedImages[i], captions);
+                updateProgress(i + 1, uploadedImages.length);
+            }
+        }
+
+        async function simulateProcessingDelay(imageIndex) {
+            const delay = 1000 + Math.random() * 2000; // 1-3 seconds
+            progressText.textContent = `Processing image ${imageIndex + 1} offline... (${Math.round(delay/1000)}s)`;
+            await new Promise(resolve => setTimeout(resolve, delay));
+        }
+
+        async function applyOfflineFilter(imageDataUrl, imageIndex) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    
+                    // Draw original image
+                    ctx.drawImage(img, 0, 0);
+                    
+                    // Apply chaos filter based on settings
+                    const chaosLevel = parseInt(document.getElementById('chaosLevel').value);
+                    const transformStyle = document.getElementById('transformStyle').value;
+                    
+                    // Different filters for different styles
+                    switch(transformStyle) {
+                        case 'glitch':
+                            ctx.filter = `hue-rotate(${chaosLevel * 36}deg) saturate(${100 + chaosLevel * 20}%) contrast(${100 + chaosLevel * 10}%)`;
+                            break;
+                        case 'psychedelic':
+                            ctx.filter = `hue-rotate(${chaosLevel * 72}deg) saturate(${150 + chaosLevel * 30}%) brightness(${120 + chaosLevel * 10}%)`;
+                            break;
+                        case 'horror':
+                            ctx.filter = `sepia(${chaosLevel * 10}%) contrast(${120 + chaosLevel * 15}%) brightness(${80 - chaosLevel * 5}%)`;
+                            break;
+                        default:
+                            ctx.filter = `hue-rotate(${chaosLevel * 45}deg) saturate(${120 + chaosLevel * 15}%) contrast(${110 + chaosLevel * 8}%)`;
+                    }
+                    
+                    // Redraw with filter
+                    ctx.drawImage(img, 0, 0);
+                    
+                    resolve(canvas.toDataURL());
+                };
+                img.src = imageDataUrl;
+            });
+        }
+
+        // Parallel online chaos generation
+        async function generateOnlineChaosParallel() {
+            const concurrencyLimit = 3; // Process 3 images simultaneously
+            const results = [];
+            
+            for (let i = 0; i < uploadedImages.length; i += concurrencyLimit) {
+                const batch = uploadedImages.slice(i, i + concurrencyLimit);
+                const batchPromises = batch.map((imageData, batchIndex) => 
+                    generateCaptionForImage(i + batchIndex, imageData)
+                );
+                
+                const batchResults = await Promise.allSettled(batchPromises);
+                results.push(...batchResults);
+                
+                // Update progress after each batch
+                const completed = Math.min(i + concurrencyLimit, uploadedImages.length);
+                progressText.textContent = `Processing batch... ${completed}/${uploadedImages.length} images`;
+                
+                // Small delay between batches
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+        }
+
+        async function generateCaptionForImage(imageIndex, imageData) {
+            const chaosLevelValue = document.getElementById('chaosLevel').value;
+            const captionStyleValue = document.getElementById('captionStyle').value;
+            const captionVariantsValue = document.getElementById('captionVariants').value;
+
+            const captionPrompts = {
+                cursed: "Generate cursed, disturbing meme captions that would ruin someone's childhood memories. Make them darkly humorous but disturbing.",
+                absurd: "Create absolutely random, nonsensical meme captions that make no logical sense but are somehow funny.",
+                existential: "Write existentially dreadful meme captions that question reality and make people question their life choices.",
+                nostalgic: "Create captions that take innocent childhood memories and twist them into something dark and corrupted.",
+                chaotic: "Generate the most chaotic, random, energy-filled meme captions possible. Pure chaos energy.",
+                supercursed: "Generate the most CURSED, DISTURBING, REALITY-BREAKING meme captions that would make people question their sanity. MAXIMUM CURSED ENERGY."
+            };
+
+            const prompt = `${captionPrompts[captionStyleValue]} Generate ${captionVariantsValue} different variations. Keep each under 20 words and perfect for memes. Chaos level: ${chaosLevelValue}/10. Provide ONLY the caption texts, one per line, with no quotes, numbers, or explanations.`;
+
+            try {
+                await window.Poe.sendUserMessage(`@Claude-Sonnet-4 ${prompt}`, {
+                    handler: "caption-variants",
+                    stream: false,
+                    openChat: false,
+                    handlerContext: { imageIndex, originalImage: imageData }
+                });
+            } catch (err) {
+                console.error('Error generating captions:', err);
+                generateImageWithCaptions(imageIndex, imageData, [""]);
+            }
+        }
+
+        async function generateImageWithCaptions(imageIndex, originalImage, captions) {
+            const chaosLevelValue = document.getElementById('chaosLevel').value;
+            const transformStyleValue = document.getElementById('transformStyle').value;
+
+            const stylePrompts = {
+                glitch: "glitched, corrupted, digital artifacts, error messages, pixelated, broken",
+                surreal: "surreal, dreamlike, impossible geometry, floating objects, melting, distorted",
+                psychedelic: "psychedelic, rainbow colors, trippy patterns, kaleidoscope effects, neon",
+                cartoon: "exaggerated cartoon style, oversized features, bright colors, animation-like",
+                abstract: "abstract art, geometric shapes, fragmented, deconstructed, avant-garde",
+                horror: "horror movie style, dark shadows, eerie lighting, creepy atmosphere, disturbing",
+                fusion: "multi-layered chaos combining glitch effects, surreal distortions, psychedelic colors, and horror elements all at once"
+            };
+
+            const chaosDescriptions = {
+                1: "slightly altered",
+                2: "mildly chaotic",
+                3: "somewhat distorted", 
+                4: "moderately chaotic",
+                5: "quite chaotic",
+                6: "very chaotic",
+                7: "extremely chaotic",
+                8: "absolutely chaotic",
+                9: "completely unhinged",
+                10: "MAXIMUM CHAOS, reality-breaking"
+            };
+
+            const prompt = `Transform this image into a ${stylePrompts[transformStyleValue]} chaotic meme. Make it ${chaosDescriptions[chaosLevelValue]}. Add visual chaos, distort elements, make it absurd and meme-worthy. Style: ${transformStyleValue}. Chaos level: ${chaosLevelValue}/10.`;
+
+            try {
+                await window.Poe.sendUserMessage(`@GPT-Image-1 ${prompt}`, {
+                    attachments: [originalImage.file],
+                    handler: "image-generator",
+                    stream: false,
+                    openChat: false,
+                    handlerContext: { imageIndex, originalImage, captions }
+                });
+            } catch (err) {
+                console.error('Error generating image:', err);
+                showError(`Failed to generate image ${imageIndex + 1}: ${err.message}`);
+                updateProgress(imageIndex + 1, uploadedImages.length);
+            }
+        }
+
+        function displayGeneratedImage(imageIndex, generatedImageUrl, originalImage, captions) {
+            const resultDiv = document.createElement('div');
+            resultDiv.className = 'bg-white dark:bg-gray-800 rounded-xl p-6 shadow-lg';
+            
+            let captionSection = '';
+            if (captions && captions.length > 1) {
+                captionSection = `
+                    <div class="mt-4 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                        <h5 class="font-semibold mb-3">Choose Your Chaos Caption:</h5>
+                        <div class="space-y-2" id="captions-${imageIndex}">
+                            ${captions.map((caption, idx) => `
+                                <div class="caption-option p-3 rounded-lg ${idx === 0 ? 'selected' : ''}" 
+                                     onclick="selectCaption(${imageIndex}, ${idx}, this)"
+                                     data-caption="${caption}">
+                                    <p class="text-sm italic">"${caption}"</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="mt-3 text-center">
+                            <button onclick="downloadWithCaption(${imageIndex}, '${generatedImageUrl}')" 
+                                    class="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg hover:shadow-lg transition-all duration-300">
+                                Download with Selected Caption
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else if (captions && captions.length === 1 && captions[0]) {
+                captionSection = `
+                    <div class="mt-4 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                        <h5 class="font-semibold mb-2">Generated Caption:</h5>
+                        <p class="text-lg italic">"${captions[0]}"</p>
+                    </div>
+                `;
+            }
+            
+            resultDiv.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-bold mb-2">Original</h4>
+                        <img src="${originalImage.dataUrl}" alt="Original" class="w-full h-48 object-cover rounded-lg">
+                    </div>
+                    <div>
+                        <h4 class="font-bold mb-2">🔥 Chaotic Remix 🔥</h4>
+                        <img src="${generatedImageUrl}" alt="Generated" class="w-full h-48 object-cover rounded-lg chaos-hover">
+                    </div>
+                </div>
+                ${captionSection}
+                <div class="mt-4 flex justify-center gap-4">
+                    <a href="${generatedImageUrl}" download="chaotic_remix_${Date.now()}.png" 
+                       class="chaos-gradient text-white px-6 py-2 rounded-lg hover:shadow-lg transition-all duration-300 transform hover:scale-105">
+                        💾 Download Image
+                    </a>
+                    <button onclick="regenerateImage(${imageIndex}, event)" 
+                            class="bg-gradient-to-r from-red-500 to-orange-500 text-white px-6 py-2 rounded-lg hover:shadow-lg transition-all duration-300 transform hover:scale-105">
+                        🎲 Regenerate
+                    </button>
+                </div>
+            `;
+
+            generatedResults.appendChild(resultDiv);
+            resultsSection.classList.remove('hidden');
+            
+            // Store the generated image data for potential regeneration
+            uploadedImages[imageIndex].generatedUrl = generatedImageUrl;
+            uploadedImages[imageIndex].captions = captions;
+        }
+
+        function selectCaption(imageIndex, captionIndex, element) {
+            // Remove selected class from all captions for this image
+            const captionsContainer = document.getElementById(`captions-${imageIndex}`);
+            captionsContainer.querySelectorAll('.caption-option').forEach(el => el.classList.remove('selected'));
+            
+            // Add selected class to clicked caption
+            element.classList.add('selected');
+            selectedCaptions.set(imageIndex, captionIndex);
+            
+            chaosAudio.zap();
+        }
+
+        // Improved text wrapping function
+        function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
+            let currentY = y;
+            const lines = [];
+
+            for (let n = 0; n < words.length; n++) {
+                const testLine = line + words[n] + ' ';
+                const metrics = ctx.measureText(testLine);
+                const testWidth = metrics.width;
+
+                if (testWidth > maxWidth && n > 0) {
+                    lines.push({ text: line, y: currentY });
+                    line = words[n] + ' ';
+                    currentY += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            lines.push({ text: line, y: currentY });
+            return lines;
+        }
+
+        function downloadWithCaption(imageIndex, imageUrl) {
+            const selectedIndex = selectedCaptions.get(imageIndex) || 0;
+            const caption = uploadedImages[imageIndex].captions[selectedIndex];
+            
+            // Create a canvas to combine image and caption
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                const fontSize = Math.max(16, img.width / 30);
+                const lineHeight = fontSize * 1.2;
+                const padding = 20;
+                const maxTextWidth = img.width - (padding * 2);
+                
+                // Set font to measure text properly
+                ctx.font = `${fontSize}px Arial`;
+                
+                // Calculate text lines and required height
+                const lines = wrapText(ctx, caption, 0, 0, maxTextWidth, lineHeight);
+                const textHeight = lines.length * lineHeight + (padding * 2);
+                
+                canvas.width = img.width;
+                canvas.height = img.height + textHeight;
+                
+                // Draw image
+                ctx.drawImage(img, 0, 0);
+                
+                // Draw caption background with gradient
+                const gradient = ctx.createLinearGradient(0, img.height, 0, img.height + textHeight);
+                gradient.addColorStop(0, 'rgba(0, 0, 0, 0.9)');
+                gradient.addColorStop(1, 'rgba(50, 50, 50, 0.9)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, img.height, img.width, textHeight);
+                
+                // Draw text with better styling
+                ctx.fillStyle = 'white';
+                ctx.font = `bold ${fontSize}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = 'black';
+                ctx.lineWidth = 2;
+                
+                // Draw each line
+                lines.forEach(line => {
+                    const x = img.width / 2;
+                    const y = img.height + padding + line.y + fontSize;
+                    ctx.strokeText(line.text, x, y);
+                    ctx.fillText(line.text, x, y);
+                });
+                
+                // Download
+                const link = document.createElement('a');
+                link.download = `chaotic_meme_${Date.now()}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+                
+                chaosAudio.boom();
+            };
+            img.src = imageUrl;
+        }
+
+        async function regenerateImage(imageIndex, event) {
+            const originalImage = uploadedImages[imageIndex];
+            chaosAudio.random();
+            
+            // Add loading effect to the regenerate button
+            const regenerateBtn = event.target;
+            regenerateBtn.disabled = true;
+            regenerateBtn.textContent = '🔄 Regenerating...';
+            
+            try {
+                await generateImageWithCaptions(imageIndex, originalImage, originalImage.captions || [""]);
+            } catch (err) {
+                showError(`Failed to regenerate image: ${err.message}`);
+            } finally {
+                regenerateBtn.disabled = false;
+                regenerateBtn.textContent = '🎲 Regenerate';
+            }
+        }
+
+        function updateProgress(completed, total) {
+            const percentage = (completed / total) * 100;
+            progressBar.style.width = `${percentage}%`;
+            progressText.textContent = `Generated ${completed} of ${total} chaotic masterpieces...`;
+
+            if (completed === total) {
+                progressText.textContent = 'Chaos generation complete! 🎉';
+                generationInProgress = false;
+                generateBtn.disabled = false;
+                
+                setTimeout(() => {
+                    progressSection.classList.add('hidden');
+                }, 2000);
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 px-4 py-3 rounded mb-4';
+            errorDiv.textContent = message;
+            resultsSection.appendChild(errorDiv);
+            resultsSection.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
