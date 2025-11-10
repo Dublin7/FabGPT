@@ -9,6 +9,9 @@ FABS GPT is a multi-modal AI chat application that provides conversational AI, i
 - ✅ **Voice Chat Mode**: Added "Talk Mode" with speech-to-text (Web Speech API) and text-to-speech (OpenAI TTS)
 - ✅ **Conversation Persistence**: Auto-loads most recent conversation on page load
 - ✅ **UX Improvements**: "New Chat" no longer creates empty database records; conversations created on first message
+- ✅ **Neon Cyberpunk Theme**: Dark background with neon violet (280° 85% 65%), purple (270° 85% 70%), and magenta (320° 85% 65%) accents
+- ✅ **Tone-Adaptive AI**: System prompt instructs AI to match user's conversational tone, recognize humor, and adapt communication style
+- ✅ **Database Cleanup**: Removed test conversation artifacts; fresh start for production use
 
 ## User Preferences
 
