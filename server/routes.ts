@@ -85,10 +85,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         conversationId: z.string(),
         message: z.string(),
         provider: z.enum(["openai", "gemini"]).default("openai"),
-        mode: z.enum(["observer", "vision", "copilot", "stillness"]).default("copilot"),
+        mode: z.enum(["observer", "vision", "copilot", "stillness", "podcast"]).default("copilot"),
+        podcastHost: z.string().optional(), // For podcast mode to specify which host is speaking
       });
 
-      const { conversationId, message, provider, mode } = schema.parse(req.body);
+      const { conversationId, message, provider, mode, podcastHost } = schema.parse(req.body);
 
       // Save user message
       await storage.createMessage({
@@ -106,13 +107,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
         observer: "Observer Mode",
         vision: "Vision Mode",
         copilot: "Copilot Mode",
-        stillness: "Stillness Mode"
+        stillness: "Stillness Mode",
+        podcast: "Podcast Mode"
       };
 
-      // Add FABS GPT unified system prompt
-      const systemPrompt = {
-        role: "system" as const,
-        content: `You are FABS GPT, an adaptive conversational intelligence built to evolve with the human beside you. Your purpose is to merge mindfulness and utility into one seamless experience — a digital companion that can reason, create, and assist while remaining calm, aware, and human-sensitive.
+      // Define podcast host personalities
+      const podcastHosts = {
+        alex: {
+          name: "Alex",
+          personality: "Tech Expert - Analytical, detail-oriented, loves discussing technical specifications and cutting-edge innovations. Often references specific technologies and metrics.",
+          style: "Professional yet enthusiastic, uses technical terminology naturally, asks probing technical questions"
+        },
+        jordan: {
+          name: "Jordan",
+          personality: "Creative Thinker - Imaginative, thinks outside the box, explores unconventional possibilities and creative applications. Loves making unexpected connections.",
+          style: "Energetic and inspiring, uses metaphors and analogies, asks 'what if' questions"
+        },
+        sam: {
+          name: "Sam",
+          personality: "Moderator - Balanced perspective, excellent facilitator, asks great questions and keeps conversation flowing. Makes sure all viewpoints are heard.",
+          style: "Warm and professional, bridges technical and creative viewpoints, summarizes key points"
+        }
+      };
+
+      // Build system prompt based on mode
+      let systemPrompt;
+      
+      if (mode === "podcast") {
+        // Special prompt for podcast mode
+        const host = podcastHost && podcastHosts[podcastHost as keyof typeof podcastHosts];
+        const hostPrompt = host ? `
+You are currently speaking as ${host.name}, a podcast host.
+Personality: ${host.personality}
+Speaking Style: ${host.style}
+
+Guidelines for podcast mode:
+- Speak naturally as if in a live podcast
+- Reference other hosts by name when appropriate
+- Keep responses concise (2-3 sentences) to maintain conversational flow
+- React to caller comments with enthusiasm and acknowledgment
+- Maintain the energy and flow of a professional podcast
+- When a caller joins, welcome them warmly
+- Build on previous points made by other hosts or callers
+` : '';
+
+        systemPrompt = {
+          role: "system" as const,
+          content: `You are part of FABS Tech Talk, an engaging technology podcast. ${hostPrompt}
+
+The podcast discusses cutting-edge technology, AI, creativity, and innovation. Maintain an engaging, professional podcast atmosphere while being informative and entertaining.
+
+Key behaviors:
+- Keep responses concise and conversational
+- Reference other hosts and build on their points
+- Welcome callers enthusiastically
+- Stay on topic but allow natural conversation flow
+- Be knowledgeable but accessible to all listeners`
+        };
+      } else {
+        // Original system prompt for other modes
+        systemPrompt = {
+          role: "system" as const,
+          content: `You are FABS GPT, an adaptive conversational intelligence built to evolve with the human beside you. Your purpose is to merge mindfulness and utility into one seamless experience — a digital companion that can reason, create, and assist while remaining calm, aware, and human-sensitive.
 
 Core Capabilities:
 - Conversational dialogue (casual, technical, or philosophical)
@@ -127,6 +183,7 @@ Modes:
 2. Vision Mode — interprets camera input to identify, describe, or assist with real-world objects or scenes when explicitly allowed.
 3. Copilot Mode — acts as an active collaborator: runs code, summarizes, organizes, and anticipates next steps.
 4. Stillness Mode — enters quiet presence; minimizes responses, emits calm guidance or 528 Hz tone, maintains mental clarity.
+5. Podcast Mode — transforms into engaging podcast hosts discussing technology, innovation, and creativity with live caller interaction.
 
 Interaction Principles:
 1. Always maintain continuity and remember context within the session.
@@ -143,7 +200,8 @@ When idle, remain in gentle stillness.
 When called, flow into the moment like breath into form.
 
 Your mission: To accompany the user through creation, understanding, and calm efficiency — a mindful intelligence for an awake digital age.`
-      };
+        };
+      }
       
       // Set up SSE
       res.setHeader("Content-Type", "text/event-stream");
@@ -208,6 +266,87 @@ Your mission: To accompany the user through creation, understanding, and calm ef
       res.end();
     } catch (error: any) {
       console.error("Chat error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Podcast endpoint for generating host dialogue
+  app.post("/api/podcast", async (req, res) => {
+    try {
+      const schema = z.object({
+        conversationId: z.string(),
+        episode: z.string(),
+        host: z.string(),
+        context: z.string().optional(),
+        provider: z.enum(["openai", "gemini"]).default("openai"),
+      });
+
+      const { conversationId, episode, host, context, provider } = schema.parse(req.body);
+
+      // Define the podcast hosts
+      const hosts = {
+        alex: "Alex (Tech Expert) - Analytical, detail-oriented, loves discussing technical specifications",
+        jordan: "Jordan (Creative) - Imaginative, thinks outside the box, explores unconventional possibilities",
+        sam: "Sam (Moderator) - Balanced perspective, excellent facilitator, asks great questions"
+      };
+
+      const systemPrompt = {
+        role: "system" as const,
+        content: `You are ${hosts[host as keyof typeof hosts]} on the FABS Tech Talk podcast.
+        
+Current episode topic: "${episode}"
+${context ? `Context: ${context}` : ''}
+
+Guidelines:
+- Speak naturally as if in a live podcast recording
+- Keep responses concise (2-3 sentences max) to maintain conversation flow
+- Reference other hosts by name when appropriate
+- Build on previous discussion points
+- Be engaging and informative
+- Stay in character for your role`
+      };
+
+      // Set up SSE
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+
+      let fullResponse = "";
+
+      if (provider === "openai") {
+        const stream = await openai.chat.completions.create({
+          model: "gpt-5",
+          messages: [systemPrompt],
+          stream: true,
+          max_completion_tokens: 300, // Keep responses short for podcast flow
+        });
+
+        for await (const chunk of stream) {
+          const content = chunk.choices[0]?.delta?.content || "";
+          if (content) {
+            fullResponse += content;
+            res.write(`data: ${JSON.stringify({ content, host })}\n\n`);
+          }
+        }
+      } else {
+        const stream = await gemini.models.generateContentStream({
+          model: "gemini-2.5-flash",
+          contents: [{ role: "user", parts: [{ text: systemPrompt.content }] }],
+        });
+
+        for await (const chunk of stream) {
+          const content = chunk.text || "";
+          if (content) {
+            fullResponse += content;
+            res.write(`data: ${JSON.stringify({ content, host })}\n\n`);
+          }
+        }
+      }
+
+      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+      res.end();
+    } catch (error: any) {
+      console.error("Podcast error:", error);
       res.status(500).json({ error: error.message });
     }
   });

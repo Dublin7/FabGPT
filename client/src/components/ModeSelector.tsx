@@ -1,4 +1,4 @@
-import { Eye, Camera, Zap, Sparkles } from "lucide-react";
+import { Eye, Camera, Zap, Sparkles, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -7,8 +7,8 @@ import {
 } from "@/components/ui/tooltip";
 
 interface ModeSelectorProps {
-  mode: "observer" | "vision" | "copilot" | "stillness";
-  onModeChange: (mode: "observer" | "vision" | "copilot" | "stillness") => void;
+  mode: "observer" | "vision" | "copilot" | "stillness" | "podcast";
+  onModeChange: (mode: "observer" | "vision" | "copilot" | "stillness" | "podcast") => void;
 }
 
 const modes = [
@@ -35,6 +35,12 @@ const modes = [
     icon: Sparkles,
     label: "Stillness",
     description: "Quiet presence mode with minimized responses and calm guidance"
+  },
+  {
+    id: "podcast" as const,
+    icon: Radio,
+    label: "Podcast Studio",
+    description: "Interactive podcast with AI hosts and call-in feature for live discussions"
   }
 ];
 
