@@ -1,8 +1,8 @@
-# FABS GPT - AI Chat System
+# FAB GPT - AI Chat System
 
 ## Overview
 
-FABS GPT is a multi-modal AI chat application that provides conversational AI, image generation, code execution, and AI agent capabilities. The application serves as a productivity tool with a clean, modern chat interface designed for embeddability and professional use. It supports multiple AI providers (OpenAI and Google Gemini) and offers distinct modes for different use cases: chat, image generation, code playground, and AI agents.
+FAB GPT is a multi-modal AI chat application that provides conversational AI, image generation, code execution, and AI agent capabilities. The application serves as a productivity tool with a clean, modern chat interface designed for embeddability and professional use. It supports multiple AI providers (OpenAI and Google Gemini) and offers distinct modes for different use cases: chat, image generation, code playground, and AI agents.
 
 ### Recent Updates (November 2025)
 - ✅ **Production Database**: Migrated to PostgreSQL with persistent storage using Neon HTTP driver

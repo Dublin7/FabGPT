@@ -1,4 +1,4 @@
-# Design Guidelines: FABS GPT - Neon Cyberpunk AI Chat
+# Design Guidelines: FAB GPT - Neon Cyberpunk AI Chat
 
 ## Design Approach
 

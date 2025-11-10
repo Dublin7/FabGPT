@@ -286,7 +286,7 @@ export default function EnhancedChatPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-semibold" data-testid="text-app-title">
-                FABS GPT
+                FAB GPT
               </h1>
             </div>
 
