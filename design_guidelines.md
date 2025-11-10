@@ -1,16 +1,35 @@
-# Design Guidelines: Custom AI Chat System
+# Design Guidelines: FABS GPT - Neon Cyberpunk AI Chat
 
 ## Design Approach
 
-**Selected Approach:** Design System + Modern Chat Interface Patterns
+**Selected Approach:** Dark Cyberpunk Aesthetic with Neon Accents
 
-**Justification:** As a utility-focused productivity tool, the chat interface requires consistency, clarity, and efficiency. Drawing inspiration from ChatGPT, Claude, and Linear's clean aesthetic while maintaining functional excellence.
+**Justification:** A futuristic AI chat interface with a cyberpunk-inspired dark theme featuring neon violet, purple, and magenta accents. This creates a striking, modern visual identity that stands out while maintaining excellent readability and usability.
 
 **Core Principles:**
-- Conversation-first design with maximum readability
-- Minimal visual distractions to focus on content
-- Clean, modern interface that feels professional
-- Seamless embeddability into other applications
+- Dark background with vibrant neon highlights
+- High contrast for excellent readability
+- Cyberpunk-inspired color palette (neon violet, purple, magenta)
+- Modern, futuristic interface design
+- Conversation-first layout with maximum focus
+
+## Color Palette
+
+**Primary Colors:**
+- Neon Violet (Primary): HSL 280 85% 65% - Main interactive elements, buttons, links
+- Neon Purple (Accent): HSL 270 85% 70% - Secondary highlights, hover states
+- Neon Magenta (Highlights): HSL 320 85% 65% - Special emphasis, active states
+
+**Background & Surfaces:**
+- Background: HSL 0 0% 5% - Very dark, nearly black
+- Card/Surface: HSL 0 0% 8% - Slightly elevated surfaces
+- Sidebar: HSL 0 0% 6% - Subtle differentiation
+- Borders: HSL 0 0% 15% - Subtle separation
+
+**Text Colors:**
+- Primary Text: HSL 0 0% 95% - High contrast on dark
+- Secondary Text: HSL 0 0% 70% - Metadata, timestamps
+- Muted Text: HSL 0 0% 50% - Least important info
 
 ## Typography
 
