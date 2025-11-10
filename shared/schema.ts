@@ -38,6 +38,17 @@ export const codeExecutions = pgTable("code_executions", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const memories = pgTable("memories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: varchar("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  context: text("context"),
+  tags: text("tags").array(),
+  importance: text("importance", { enum: ["low", "medium", "high"] }).notNull().default("medium"),
+  messageId: varchar("message_id"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertConversationSchema = createInsertSchema(conversations).omit({
   id: true,
   createdAt: true,
@@ -58,6 +69,11 @@ export const insertCodeExecutionSchema = createInsertSchema(codeExecutions).omit
   createdAt: true,
 });
 
+export const insertMemorySchema = createInsertSchema(memories).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type Conversation = typeof conversations.$inferSelect;
 export type InsertConversation = z.infer<typeof insertConversationSchema>;
 
@@ -69,3 +85,6 @@ export type InsertGeneratedImage = z.infer<typeof insertGeneratedImageSchema>;
 
 export type CodeExecution = typeof codeExecutions.$inferSelect;
 export type InsertCodeExecution = z.infer<typeof insertCodeExecutionSchema>;
+
+export type Memory = typeof memories.$inferSelect;
+export type InsertMemory = z.infer<typeof insertMemorySchema>;

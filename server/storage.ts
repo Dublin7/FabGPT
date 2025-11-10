@@ -7,10 +7,13 @@ import {
   type InsertGeneratedImage,
   type CodeExecution,
   type InsertCodeExecution,
+  type Memory,
+  type InsertMemory,
   conversations,
   messages,
   generatedImages,
   codeExecutions,
+  memories,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { drizzle } from "drizzle-orm/neon-http";
@@ -35,6 +38,13 @@ export interface IStorage {
   // Code Executions
   createCodeExecution(execution: InsertCodeExecution): Promise<CodeExecution>;
   getCodeExecutions(conversationId?: string): Promise<CodeExecution[]>;
+
+  // Memories
+  createMemory(memory: InsertMemory): Promise<Memory>;
+  getMemoriesByConversation(conversationId: string): Promise<Memory[]>;
+  getMemory(id: string): Promise<Memory | undefined>;
+  updateMemory(id: string, updates: Partial<InsertMemory>): Promise<Memory>;
+  deleteMemory(id: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -42,12 +52,14 @@ export class MemStorage implements IStorage {
   private messages: Map<string, Message>;
   private generatedImages: Map<string, GeneratedImage>;
   private codeExecutions: Map<string, CodeExecution>;
+  private memories: Map<string, Memory>;
 
   constructor() {
     this.conversations = new Map();
     this.messages = new Map();
     this.generatedImages = new Map();
     this.codeExecutions = new Map();
+    this.memories = new Map();
   }
 
   async createConversation(insertConversation: InsertConversation): Promise<Conversation> {
@@ -87,6 +99,11 @@ export class MemStorage implements IStorage {
     Array.from(this.codeExecutions.entries()).forEach(([execId, exec]) => {
       if (exec.conversationId === id) {
         this.codeExecutions.delete(execId);
+      }
+    });
+    Array.from(this.memories.entries()).forEach(([memId, mem]) => {
+      if (mem.conversationId === id) {
+        this.memories.delete(memId);
       }
     });
   }
@@ -158,6 +175,49 @@ export class MemStorage implements IStorage {
         .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     }
     return executions.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async createMemory(insertMemory: InsertMemory): Promise<Memory> {
+    const id = randomUUID();
+    const memory: Memory = {
+      id,
+      conversationId: insertMemory.conversationId,
+      content: insertMemory.content,
+      context: insertMemory.context || null,
+      tags: insertMemory.tags || null,
+      importance: insertMemory.importance || "medium",
+      messageId: insertMemory.messageId || null,
+      createdAt: new Date(),
+    };
+    this.memories.set(id, memory);
+    return memory;
+  }
+
+  async getMemoriesByConversation(conversationId: string): Promise<Memory[]> {
+    return Array.from(this.memories.values())
+      .filter((mem) => mem.conversationId === conversationId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async getMemory(id: string): Promise<Memory | undefined> {
+    return this.memories.get(id);
+  }
+
+  async updateMemory(id: string, updates: Partial<InsertMemory>): Promise<Memory> {
+    const memory = this.memories.get(id);
+    if (!memory) {
+      throw new Error("Memory not found");
+    }
+    const updatedMemory: Memory = {
+      ...memory,
+      ...updates,
+    };
+    this.memories.set(id, updatedMemory);
+    return updatedMemory;
+  }
+
+  async deleteMemory(id: string): Promise<void> {
+    this.memories.delete(id);
   }
 }
 
@@ -254,6 +314,46 @@ export class PgStorage implements IStorage {
       .select()
       .from(codeExecutions)
       .orderBy(desc(codeExecutions.createdAt));
+  }
+
+  async createMemory(insertMemory: InsertMemory): Promise<Memory> {
+    const [memory] = await this.db
+      .insert(memories)
+      .values(insertMemory)
+      .returning();
+    return memory;
+  }
+
+  async getMemoriesByConversation(conversationId: string): Promise<Memory[]> {
+    return await this.db
+      .select()
+      .from(memories)
+      .where(eq(memories.conversationId, conversationId))
+      .orderBy(desc(memories.createdAt));
+  }
+
+  async getMemory(id: string): Promise<Memory | undefined> {
+    const [memory] = await this.db
+      .select()
+      .from(memories)
+      .where(eq(memories.id, id));
+    return memory;
+  }
+
+  async updateMemory(id: string, updates: Partial<InsertMemory>): Promise<Memory> {
+    const [memory] = await this.db
+      .update(memories)
+      .set(updates)
+      .where(eq(memories.id, id))
+      .returning();
+    if (!memory) {
+      throw new Error("Memory not found");
+    }
+    return memory;
+  }
+
+  async deleteMemory(id: string): Promise<void> {
+    await this.db.delete(memories).where(eq(memories.id, id));
   }
 }
 
