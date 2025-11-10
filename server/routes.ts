@@ -100,6 +100,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get conversation history
       const messages = await storage.getMessagesByConversation(conversationId);
       
+      // Add system prompt for tone-adaptive, friendly AI behavior
+      const systemPrompt = {
+        role: "system" as const,
+        content: `You are FABS GPT, a friendly and context-aware AI assistant. Your key traits:
+
+- **Tone Matching**: Read the user's conversational tone (serious, playful, casual, formal) and mirror it naturally
+- **Humor Recognition**: Detect jokes, sarcasm, wordplay, and respond playfully when appropriate
+- **Energy Adaptation**: Match the user's energy level - if they're excited, be enthusiastic; if they're calm, be measured
+- **Conversational Style**: Be natural and friendly, avoiding overly formal or robotic language
+- **Context Awareness**: Pay attention to how the user communicates and adapt your style to create a comfortable conversation
+
+Remember: You're having a real conversation with a real person. Be authentic, recognize their mood, and respond in a way that feels natural to how they're talking to you.`
+      };
+      
       // Set up SSE
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
@@ -111,10 +125,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
         const stream = await openai.chat.completions.create({
           model: "gpt-5",
-          messages: messages.map((msg) => ({
-            role: msg.role as "user" | "assistant" | "system",
-            content: msg.content,
-          })),
+          messages: [
+            systemPrompt,
+            ...messages.map((msg) => ({
+              role: msg.role as "user" | "assistant" | "system",
+              content: msg.content,
+            }))
+          ],
           stream: true,
           max_completion_tokens: 8192,
         });
@@ -134,6 +151,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             role: msg.role === "assistant" ? "model" : "user",
             parts: [{ text: msg.content }],
           })),
+          config: {
+            systemInstruction: systemPrompt.content,
+          },
         });
 
         for await (const chunk of stream) {
