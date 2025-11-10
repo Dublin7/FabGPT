@@ -286,3 +286,248 @@
     inset: -1px;
   }
 }
+
+/* Theme Transition Effects */
+.theme-transitioning * {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease !important;
+}
+
+/* Matrix Theme Effects */
+.theme-matrix {
+  font-family: 'Courier New', monospace;
+}
+
+.theme-matrix::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: 
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 255, 0, 0.03) 2px,
+      rgba(0, 255, 0, 0.03) 4px
+    );
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes matrix-typing {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.theme-matrix .typing-effect {
+  overflow: hidden;
+  white-space: nowrap;
+  animation: matrix-typing 0.5s steps(20, end);
+}
+
+.theme-matrix .terminal-cursor::after {
+  content: "_";
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+/* Ocean Theme Effects */
+.theme-ocean {
+  position: relative;
+}
+
+.theme-ocean::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: 
+    radial-gradient(ellipse at top, transparent 40%, rgba(0, 50, 100, 0.1) 100%),
+    radial-gradient(ellipse at bottom, rgba(0, 100, 150, 0.15) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes bubble {
+  0% {
+    transform: translateY(100vh) scale(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-100vh) scale(1);
+    opacity: 0;
+  }
+}
+
+.theme-ocean .bubble {
+  position: fixed;
+  bottom: -50px;
+  width: 40px;
+  height: 40px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 0%, transparent 70%);
+  border-radius: 50%;
+  animation: bubble 15s infinite ease-in-out;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Sakura Theme Effects */
+@keyframes sakura-fall {
+  0% {
+    transform: translateY(-100vh) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.theme-sakura .petal {
+  position: fixed;
+  width: 15px;
+  height: 15px;
+  background: radial-gradient(circle, rgba(255, 192, 203, 0.8) 0%, transparent 70%);
+  border-radius: 150% 0 150% 0;
+  animation: sakura-fall 10s infinite linear;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Sunset Theme Effects */
+.theme-sunset {
+  position: relative;
+}
+
+.theme-sunset::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: 
+    linear-gradient(180deg, 
+      transparent 0%, 
+      rgba(255, 107, 53, 0.05) 30%,
+      rgba(255, 0, 110, 0.05) 60%,
+      rgba(131, 56, 236, 0.05) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Arcade Theme Effects */
+.theme-arcade {
+  font-family: 'Courier New', monospace;
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+}
+
+.theme-arcade::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: 
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 4px,
+      rgba(255, 0, 128, 0.03) 4px,
+      rgba(255, 0, 128, 0.03) 8px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 4px,
+      rgba(0, 255, 255, 0.03) 4px,
+      rgba(0, 255, 255, 0.03) 8px
+    );
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes arcade-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+.theme-arcade .flash {
+  animation: arcade-flash 0.5s infinite;
+}
+
+/* Zen Theme Effects */
+.theme-zen {
+  position: relative;
+}
+
+.theme-zen::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: 
+    radial-gradient(circle at 20% 50%, transparent 40%, rgba(255, 255, 255, 0.02) 100%),
+    radial-gradient(circle at 80% 50%, transparent 40%, rgba(255, 255, 255, 0.02) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes zen-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.01); }
+}
+
+.theme-zen .breathe {
+  animation: zen-breathe 4s infinite ease-in-out;
+}
+
+/* Cyberpunk Theme Effects */
+.theme-cyberpunk::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: 
+    linear-gradient(180deg, transparent 50%, rgba(280, 85%, 65%, 0.01) 100%),
+    radial-gradient(ellipse at top right, rgba(270, 85%, 70%, 0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at bottom left, rgba(320, 85%, 65%, 0.05) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes cyber-glow {
+  0%, 100% { filter: brightness(1) saturate(1); }
+  50% { filter: brightness(1.1) saturate(1.2); }
+}
+
+.theme-cyberpunk .glow {
+  animation: cyber-glow 2s infinite ease-in-out;
+}

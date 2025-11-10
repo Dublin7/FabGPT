@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Plus, Moon, Sun, MessageSquare, Mic } from "lucide-react";
+import { Plus, MessageSquare, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ChatMessage from "@/components/ChatMessage";
 import ChatInput from "@/components/ChatInput";
@@ -8,6 +8,7 @@ import EmptyState from "@/components/EmptyState";
 import ScrollToBottom from "@/components/ScrollToBottom";
 import VoiceInput from "@/components/VoiceInput";
 import ModeSelector from "@/components/ModeSelector";
+import ThemeSwitcher from "@/components/ThemeSwitcher";
 import {
   Select,
   SelectContent,
@@ -27,7 +28,6 @@ export default function EnhancedChatPage() {
   const [showScrollButton, setShowScrollButton] = useState(false);
   const [provider, setProvider] = useState<"openai" | "gemini">("openai");
   const [mode, setMode] = useState<"observer" | "vision" | "copilot" | "stillness">("copilot");
-  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [isTalkMode, setIsTalkMode] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -39,10 +39,6 @@ export default function EnhancedChatPage() {
     queryKey: ["/api/conversations"],
   });
 
-  useEffect(() => {
-    const isDark = document.documentElement.classList.contains("dark");
-    setTheme(isDark ? "dark" : "light");
-  }, []);
 
   // Auto-load most recent conversation on page load (but not when user clicked New Chat)
   useEffect(() => {
@@ -278,17 +274,11 @@ export default function EnhancedChatPage() {
     }
   };
 
-  const toggleTheme = () => {
-    const newTheme = theme === "light" ? "dark" : "light";
-    setTheme(newTheme);
-    document.documentElement.classList.toggle("dark");
-    localStorage.setItem("theme", newTheme);
-  };
 
   const isEmpty = messages.length === 0 && !isTyping;
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full pb-20">
       <header className="h-auto border-b px-4 py-3 flex flex-col gap-3 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -337,14 +327,6 @@ export default function EnhancedChatPage() {
               New Chat
             </Button>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleTheme}
-              data-testid="button-theme-toggle"
-            >
-              {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-            </Button>
           </div>
         </div>
         
@@ -389,6 +371,7 @@ export default function EnhancedChatPage() {
           )}
         </div>
       </div>
+      <ThemeSwitcher />
     </div>
   );
 }
