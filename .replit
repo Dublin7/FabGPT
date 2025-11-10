@@ -48,3 +48,6 @@ waitForPort = 5000
 
 [agent]
 integrations = ["javascript_openai_ai_integrations:1.0.0", "javascript_gemini_ai_integrations:1.0.0"]
+
+[objectStorage]
+defaultBucketID = "replit-objstore-26002fc3-cb76-4a10-a5cf-47a445b7cf49"
